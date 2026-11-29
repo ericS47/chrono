@@ -98,6 +98,42 @@ describe('signaux programmés', () => {
     expect(entrySpeech(phases, 3, DEFAULT_SOUND)).toMatch(/Tour 2 sur 2$/);
   });
 
+  const workSays = (ph: ReturnType<typeof buildPhases>) =>
+    ph.map((_, i) => entrySpeech(ph, i, DEFAULT_SOUND)).filter((_x, i) => ph[i].kind === 'work');
+
+  it('Tabata en séries : la série au début de chaque série, le tour à chaque effort', () => {
+    const ph = buildPhases({ blocks: [{ ...defaultBlock('tabata'), params: { work: 20, rest: 10, rounds: 3, sets: 2, setRest: 60 } }] }, 0);
+    expect(workSays(ph)).toEqual([
+      'Go. Série 1 sur 2. Tour 1 sur 3', 'Go. Tour 2 sur 3', 'Go. Tour 3 sur 3',
+      'Go. Série 2 sur 2. Tour 1 sur 3', 'Go. Tour 2 sur 3', 'Go. Tour 3 sur 3',
+    ]);
+  });
+
+  it('Intervalles en séries : même règle', () => {
+    const ph = buildPhases({ blocks: [{ ...defaultBlock('interval'), params: { work: 40, rest: 20, rounds: 2, sets: 2, setRest: 60 } }] }, 0);
+    expect(workSays(ph)).toEqual(['Go. Série 1 sur 2. Tour 1 sur 2', 'Go. Tour 2 sur 2', 'Go. Série 2 sur 2. Tour 1 sur 2', 'Go. Tour 2 sur 2']);
+  });
+
+  it('Personnalisé et Course répétés : le passage seulement au premier effort du passage', () => {
+    const custom = buildPhases({ blocks: [{ ...defaultBlock('custom'), params: { repeats: 2, steps: [
+      { name: 'Squats', duration: 30, kind: 'work' }, { name: 'Pompes', duration: 30, kind: 'work' }, { name: 'Repos', duration: 15, kind: 'rest' },
+    ] } }] }, 0);
+    expect(workSays(custom)).toEqual(['Squats. Tour 1 sur 2', 'On change. Pompes', 'Squats. Tour 2 sur 2', 'On change. Pompes']);
+    const run = buildPhases({ blocks: [{ ...defaultBlock('run'), params: { repeats: 2, segments: [
+      { name: 'Rapide', duration: 60, kind: 'work' }, { name: 'Lent', duration: 60, kind: 'work' }, { name: 'Récup', duration: 30, kind: 'rest' },
+    ] } }] }, 0);
+    expect(workSays(run)).toEqual(['Rapide. Tour 1 sur 2', 'Lent', 'Rapide. Tour 2 sur 2', 'Lent']);
+  });
+
+  it('EMOM et Musculation : le tour ou la série est dit à chaque effort', () => {
+    const emom = buildPhases({ blocks: [{ ...defaultBlock('emom'), params: { interval: 60, rounds: 3 } }] }, 0);
+    expect(workSays(emom).map((x) => x?.replace(/^.*\. /, ''))).toEqual(['Tour 1 sur 3', 'Tour 2 sur 3', 'Tour 3 sur 3']);
+    const muscu = buildPhases({ blocks: [{ ...defaultBlock('strength'), params: { lifts: [
+      { name: 'Squat', sets: 2, reps: '8', rest: 60 }, { name: 'Développé', sets: 2, reps: '8', rest: 60 },
+    ] } }] }, 0);
+    expect(workSays(muscu)).toEqual(['Squat. Série 1 sur 2', 'Squat. Série 2 sur 2', 'Développé. Série 1 sur 2', 'Développé. Série 2 sur 2']);
+  });
+
   it('mi-temps au repos : le bip seul, sans la voix', () => {
     const ph = buildPhases({ blocks: [{ ...defaultBlock('custom'), params: { timeline: [
       { id: 'a', type: 'effort', duration: 40 }, { id: 'b', type: 'rest', duration: 30 }, { id: 'c', type: 'effort', duration: 40 },

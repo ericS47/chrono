@@ -34,21 +34,29 @@ function prevWork(phases: Phase[], i: number): Phase | undefined {
 }
 
 /**
- * Créateur de séance : on annonce la série en cours (« Série 2 sur 4 ») une fois par
- * répétition de série ; le passage du bloc de travail répété (« Tour 2 sur 3 ») n'est
- * annoncé qu'au premier effort de chaque passage, avant la série.
+ * Compteurs annoncés à l'entrée d'un effort : un compteur n'est dit que lorsqu'il change
+ * (ou que le compteur qui l'englobe change), jamais répété à chaque effort qui le partage.
+ * - Créateur de séance, Personnalisé, Course : le passage du bloc répété (« Tour 2 sur 3 ») au
+ *   premier effort du passage, puis la série en cours (« Série 2 sur 4 ») à chaque répétition.
+ * - Tabata, Intervalles : la série (« Série 2 sur 3 ») au début de chaque série, puis le tour
+ *   (« Tour 1 sur 8 ») à chaque effort.
+ * - EMOM, Musculation : le tour ou la série change à chaque effort, il est donc dit à chaque fois.
  */
-function timelineCount(phases: Phase[], i: number): string[] {
+function countSpeech(phases: Phase[], i: number): string[] {
   const ph = phases[i];
   const prev = prevWork(phases, i);
-  const out: string[] = [];
-  const hasRound = !!ph.rounds && ph.rounds > 1 && !!ph.round;
-  const hasSet = !!ph.sets && ph.sets > 1 && !!ph.set;
-  const newPass = hasRound && (!prev || prev.round !== ph.round || prev.rounds !== ph.rounds || prev.detail !== ph.detail);
-  const newSet = hasSet && (newPass || !prev || prev.set !== ph.set || prev.sets !== ph.sets);
-  if (newPass) out.push(`Tour ${ph.round} sur ${ph.rounds}`);
-  if (newSet) out.push(`Série ${ph.set} sur ${ph.sets}`);
-  return out;
+  const same = !!prev && prev.blockIndex === ph.blockIndex && prev.detail === ph.detail;
+  const round = !!ph.rounds && ph.rounds > 1 && !!ph.round;
+  const set = !!ph.sets && ph.sets > 1 && !!ph.set;
+  const roundChanged = round && (!same || prev!.round !== ph.round || prev!.rounds !== ph.rounds);
+  const setChanged = set && (!same || prev!.set !== ph.set || prev!.sets !== ph.sets);
+  const roundText = `Tour ${ph.round} sur ${ph.rounds}`;
+  const setText = `Série ${ph.set} sur ${ph.sets}`;
+  // Tabata / Intervalles : les séries englobent les tours ; ailleurs, les tours (passages) englobent les séries.
+  if (ph.mode === 'tabata' || ph.mode === 'interval') {
+    return [...(setChanged ? [setText] : []), ...(round && (setChanged || roundChanged) ? [roundText] : [])];
+  }
+  return [...(roundChanged ? [roundText] : []), ...(set && (roundChanged || setChanged) ? [setText] : [])];
 }
 
 /** Annonce vocale à l'entrée dans la phase i. */
@@ -68,9 +76,7 @@ export function entrySpeech(phases: Phase[], i: number, s: SoundSettings): strin
     }
   }
   if (s.announceRound && ph.kind === 'work') {
-    if (ph.mode === 'custom') parts.push(...timelineCount(phases, i));
-    else if (ph.rounds && ph.rounds > 1 && ph.round) parts.push(`Tour ${ph.round} sur ${ph.rounds}`);
-    else if (ph.sets && ph.sets > 1 && ph.set) parts.push(`Série ${ph.set} sur ${ph.sets}`);
+    parts.push(...countSpeech(phases, i));
   }
   return parts.length ? parts.join('. ') : undefined;
 }
