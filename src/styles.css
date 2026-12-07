@@ -926,3 +926,27 @@ button.row-link { width: 100%; background: none; border: none; color: inherit; f
 .wheel-ring.rest .wheel-ring-fg { stroke: var(--success); }
 .wheel-ring-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: min(10vw, 5dvh, 40px); font-weight: 800; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .wheel-ring-fg { transition: none; } }
+
+/* Profils et tableau de bord « Mon compte » */
+.profile-switch { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.profile-switch::-webkit-scrollbar { display: none; }
+.profile-chip { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 99px; border: 1px solid var(--border); background: var(--card); color: var(--ink); font: inherit; font-weight: 700; font-size: 14px; }
+.profile-chip.on { border-color: var(--accent); background: var(--accent-tint); }
+.profile-chip.add { padding-left: 12px; color: var(--accent); }
+.avatar-dot { width: 28px; height: 28px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 800; flex: none; }
+.profile-btn { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font-weight: 800; font-size: 14px; text-decoration: none; flex: none; }
+.chart-card { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; }
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart-axis { stroke: var(--border); stroke-width: 1; }
+.chart-fill { fill: var(--accent); opacity: 0.55; }
+.chart-bar.on .chart-fill { opacity: 1; }
+.chart-bar { cursor: pointer; }
+.chart-value { fill: var(--ink); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.chart-label { fill: var(--muted); font-size: 11px; font-weight: 600; }
+.chart-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.chart-detail { margin: 0; }
+.plan-card { display: flex; flex-direction: column; gap: 10px; }
+.stats.stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stats.stats-4 .stat { padding: 10px; }
+.stats.stats-4 .stat b { font-size: 20px; }

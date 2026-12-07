@@ -8,7 +8,7 @@ Une PWA installable sur le téléphone (iPhone ou Android) qui sert de chrono de
 
 ## Décisions fermes
 
-- 100 % local : aucun compte, aucun cloud ni synchro, pas de suivi cardio, pas de Google Fit / Health Connect, pas de montre, pas de partage social (le partage par lien / QR ne passe par aucun serveur).
+- 100 % local : aucun compte en ligne (les profils restent sur le téléphone), aucun cloud ni synchro, pas de suivi cardio, pas de Google Fit / Health Connect, pas de montre, pas de partage social (le partage par lien / QR ne passe par aucun serveur).
 - PWA uniquement, publiée sur GitHub Pages. Pas d’app native.
 - Tous les types d’entraînement : CrossFit / HIIT, musculation, course (sans GPS), mobilité.
 - Préparation réglable de 0 à 60 s (défaut 10 s, modifiable par séance et juste avant de lancer).
@@ -45,6 +45,7 @@ Une PWA installable sur le téléphone (iPhone ou Android) qui sert de chrono de
 6. **Historique** : écran Résultat (temps For Time, tours + reps AMRAP, charges, RPE 1-10, note), saisie manuelle, historique par mois et par séance, stats (séances / semaine, temps total, semaines actives de suite), suppression automatique de l’historique ancien.
 7. **Réglages** : son (mode silencieux, volumes général / bips / voix, son en arrière-plan, bips du décompte final, annonces vocales : nom de la phase, numéro du tour, temps restant ; boutons Tester), préparation par défaut, vibration, écran toujours allumé, animation des exercices, thème, rappels, données (export / import JSON, espace occupé).
 8. **Jeux de société sportifs** (bouton « Créer » › Jeu de société) : voir plus bas.
+9. **Profils et « Mon compte »** (pastille aux initiales sur l’accueil, ou Réglages › Profil) : plusieurs profils sur le même téléphone (« Moi » créé d’office, les données d’avant y sont rattachées), chacun avec prénom, âge (stocké en année de naissance), taille et pesées. Les séances, WOD et jeux sont communs ; l’historique, le planning et le tableau de bord sont propres à chaque profil (suivi séparé). Tableau de bord : fiche (âge, taille, dernier poids, IMC et catégorie OMS), cette semaine (séances faites, durée, prévues faites x / y), barres des séances par semaine sur 8 semaines (détail au toucher : nombre, durée, prévues), moyennes et semaines actives d’affilée, programmation des 14 prochains jours (Lancer, Changer de séance, Décaler, Sauter ; le nom ouvre la modification), courbe et liste des pesées (une par jour). « Changer de séance » (aussi dans le Planning) ne touche que la date choisie : pour une récurrence, cette date est sautée et remplacée par une séance unique. Supprimer un profil (jamais le dernier) efface son historique, son planning et ses pesées. Avec plusieurs profils, l’accueil salue par le prénom et les rappels le précisent.
 
 ## Son
 
@@ -74,7 +75,8 @@ Une PWA installable sur le téléphone (iPhone ou Android) qui sert de chrono de
 - **Block** : mode, paramètres, exercices, repos après.
 - **ScheduledSession** : séance planifiée (date, heure, jours de récurrence, fin, rappel, statut par occurrence : faite / sautée).
 - **SessionLog** : séance réalisée, avec une **copie** de la séance pour que modifier un modèle ne fausse pas l’historique.
-- **Settings** : réglages.
+- **Settings** : réglages, dont le profil en cours.
+- **Profile** : prénom, année de naissance, taille. **WeightEntry** : pesée (profil, date, kg). `SessionLog` et `ScheduledSession` portent un `profileId` (base Dexie version 2 ; `ensureProfile` rattache les données sans profil, y compris après un import). La sauvegarde JSON inclut profils et pesées.
 
 Chaque bloc est converti en une liste plate de phases (`src/engine/phases.ts`), et un seul moteur pur (`src/engine/timer.ts`) les enchaîne.
 

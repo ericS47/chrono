@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, deleteWorkout, saveWorkout } from '../data/db';
-import { useSettings, useWorkout } from '../data/hooks';
+import { useCurrentProfile, useSettings, useWorkout } from '../data/hooks';
 import { copyWorkout, knownWods } from '../data/wods';
 import { shareUrl } from '../data/share';
 import { MODE_COLORS, type Block, type SessionLog, type Workout } from '../data/types';
@@ -69,7 +69,11 @@ export function WorkoutDetail({ id }: { id?: string }) {
   const w = wod ?? stored;
   const settings = useSettings();
   const [sharing, setSharing] = useState(false);
-  const logs = useLiveQuery(() => (id ? db.logs.where('workoutId').equals(id).reverse().sortBy('startedAt') : []), [id]);
+  const profile = useCurrentProfile();
+  const logs = useLiveQuery(
+    () => (id && profile ? db.logs.where('workoutId').equals(id).filter((l) => l.profileId === profile.id).reverse().sortBy('startedAt') : []),
+    [id, profile?.id],
+  );
 
   if (w === undefined) return null;
   if (w === null) {

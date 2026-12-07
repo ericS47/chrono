@@ -897,3 +897,53 @@ test('chrono agrandi : bloc de travail répété 7 fois, le coin compte les pass
   await expect(page.getByTestId('zoom-count')).toHaveText('Bloc : 2/7');
   await expect(page.locator('.zoom-info')).toContainText('Série 1 / 5');
 });
+
+test('profils : fiche, pesée, IMC, changer de séance et suivi séparé', async ({ page }) => {
+  for (const name of ['Séance A', 'Séance B']) {
+    await page.goto('./#/editer/nouvelle');
+    await page.getByLabel('Nom', { exact: true }).fill(name);
+    await page.getByRole('button', { name: 'Enregistrer la séance' }).click();
+    await expect(page.getByRole('heading', { name })).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Planifier' }).click();
+  await page.getByLabel('Heure').fill('18:30');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.locator('.slot', { hasText: 'Séance B' })).toBeVisible();
+
+  // Fiche du profil par défaut
+  await page.goto('./');
+  await page.getByRole('link', { name: /Mon compte/ }).click();
+  await expect(page.getByRole('heading', { name: 'Mon compte' })).toBeVisible();
+  await page.getByRole('button', { name: 'Modifier le profil' }).click();
+  await page.getByLabel('Prénom').fill('Eric');
+  await page.getByLabel('Âge').fill('46');
+  await page.getByLabel('Taille (cm)').fill('178');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await page.getByRole('button', { name: 'Ajouter une pesée' }).click();
+  await page.getByLabel('Poids (kg)').fill('80,5');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.locator('.stat', { hasText: 'IMC' })).toContainText('25,4');
+  await expect(page.locator('.stat', { hasText: 'ans' })).toContainText('46');
+
+  // Changer la séance prévue
+  const card = page.locator('.plan-card').first();
+  await expect(card).toContainText('Séance B');
+  await card.getByRole('button', { name: 'Changer' }).click();
+  await page.locator('.sheet .item', { hasText: 'Séance A' }).click();
+  await expect(page.locator('.plan-card').first()).toContainText('Séance A');
+  await expect(page.locator('.stat', { hasText: 'prévues faites' })).toContainText('0 / 1');
+
+  // Second profil : planning et historique séparés
+  await page.getByRole('button', { name: 'Nouveau profil' }).click();
+  await page.getByLabel('Prénom').fill('Léa');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('button', { name: /Léa/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Rien de prévu ces deux prochaines semaines.')).toBeVisible();
+  await page.goto('./');
+  await expect(page.getByRole('heading', { name: /Léa/ })).toBeVisible();
+  await expect(page.getByText('Rien de prévu', { exact: true })).toBeVisible();
+
+  await page.goto('./#/profil');
+  await page.getByRole('button', { name: /Eric/ }).click();
+  await expect(page.locator('.plan-card').first()).toContainText('Séance A');
+});

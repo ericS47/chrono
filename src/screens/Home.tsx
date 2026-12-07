@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
-import { useLogs, useSchedules, useSettings, useWorkouts } from '../data/hooks';
+import { useCurrentProfile, useLogs, useProfiles, useSchedules, useSettings, useWorkouts } from '../data/hooks';
+import { initials } from './Profile';
 import { occurrencesBetween } from '../data/schedule';
 import { MODE_COLORS } from '../data/types';
 import { blockSummary, estimateWorkout } from '../engine/phases';
@@ -26,6 +27,8 @@ export function Home() {
   const logs = useLogs();
   const settings = useSettings();
   const session = useSession();
+  const profile = useCurrentProfile();
+  const profiles = useProfiles();
 
   const byId = useMemo(() => new Map((workouts ?? []).map((w) => [w.id, w])), [workouts]);
   const occ = useMemo(
@@ -43,12 +46,17 @@ export function Home() {
     <main className="screen">
       <div className="page-head">
         <div>
-          <h1 className="page-title">{greeting(today)}</h1>
+          <h1 className="page-title">{greeting(today)}{profile && (profiles?.length ?? 0) > 1 ? ` ${profile.name}` : ''}</h1>
           <p className="slogan">Un peu Pulse chaque jour</p>
         </div>
-        <a className="icon-btn" href="#/seances?tab=historique" aria-label="Historique">
-          <IconHistory size={20} />
-        </a>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <a className="icon-btn" href="#/seances?tab=historique" aria-label="Historique">
+            <IconHistory size={20} />
+          </a>
+          <a className="profile-btn" href="#/profil" aria-label={`Mon compte${profile ? ` : ${profile.name}` : ''}`}>
+            {profile ? initials(profile.name) : ''}
+          </a>
+        </div>
       </div>
 
       {running && (

@@ -7,6 +7,7 @@ import { addDays, cap, dayName, dayShort, fmtDuration, isoDate, monthName, parse
 import { launchWorkout } from '../lib/launch';
 import { go } from '../lib/router';
 import { Chip, Empty, Segmented } from '../ui/kit';
+import { ChangeWorkoutSheet } from '../ui/ChangeWorkoutSheet';
 import { IconBack, IconNext, IconPlus } from '../ui/icons';
 
 export function Planning() {
@@ -17,6 +18,7 @@ export function Planning() {
   const todayIso = isoDate(new Date());
   const [sel, setSel] = useState(todayIso);
   const [view, setView] = useState<'semaine' | 'mois'>('semaine');
+  const [changing, setChanging] = useState<Occurrence | null>(null);
   const selDate = parseIsoDate(sel);
 
   const byId = useMemo(() => new Map((workouts ?? []).map((w) => [w.id, w])), [workouts]);
@@ -65,6 +67,7 @@ export function Planning() {
                 <button className="btn small" onClick={() => launchWorkout(w, settings, { scheduledId: o.sched.id, scheduledDate: o.date })}>Lancer</button>
                 <button className="btn small secondary" onClick={() => void postpone(o.sched, o.date)}>Décaler</button>
                 <button className="btn small secondary" onClick={() => void setOccurrenceStatus(o.sched.id, o.date, 'skipped')}>Sauter</button>
+                <button className="btn small secondary" onClick={() => setChanging(o)}>Changer</button>
               </>
             ) : (
               <button className="btn small secondary" onClick={() => void setOccurrenceStatus(o.sched.id, o.date, null)}>Remettre en prévue</button>
@@ -135,6 +138,7 @@ export function Planning() {
         </div>
       </section>
 
+      {changing && <ChangeWorkoutSheet occ={changing} onClose={() => setChanging(null)} />}
       <button className="fab" onClick={() => go(`/planifier?date=${sel}`)}><IconPlus size={18} />Planifier</button>
     </main>
   );

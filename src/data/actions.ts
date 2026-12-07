@@ -20,6 +20,22 @@ export async function postpone(s: ScheduledSession, date: string, days = 1): Pro
   }
   await setOccurrenceStatus(s.id, date, 'skipped');
   await db.schedules.put({
-    id: uid(), workoutId: s.workoutId, date: target, time: s.time, weekdays: [], reminderMinutes: s.reminderMinutes, status: {}, createdAt: Date.now(),
+    id: uid(), workoutId: s.workoutId, date: target, time: s.time, weekdays: [], reminderMinutes: s.reminderMinutes, status: {}, createdAt: Date.now(), profileId: s.profileId,
+  });
+}
+
+/**
+ * Change la séance prévue pour une occurrence. Séance unique : on la modifie.
+ * Récurrence : cette date est sautée et remplacée par une séance unique (même heure, même profil).
+ */
+export async function changeWorkout(s: ScheduledSession, date: string, workoutId: string): Promise<void> {
+  if (workoutId === s.workoutId) return;
+  if (!s.weekdays.length) {
+    await db.schedules.put({ ...s, workoutId });
+    return;
+  }
+  await setOccurrenceStatus(s.id, date, 'skipped');
+  await db.schedules.put({
+    id: uid(), workoutId, date, time: s.time, weekdays: [], reminderMinutes: s.reminderMinutes, status: {}, createdAt: Date.now(), profileId: s.profileId,
   });
 }

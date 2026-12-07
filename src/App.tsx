@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useRoute, go } from './lib/router';
-import { useSchedules, useSettings, useWorkouts } from './data/hooks';
-import { pruneHistory } from './data/db';
+import { useAllSchedules, useProfiles, useSettings, useWorkouts } from './data/hooks';
+import { ensureProfile, pruneHistory } from './data/db';
 import { restoreSession, setFinishHandler } from './engine/session';
 import { audio } from './audio/audio';
 import { allowKeepAwakeVideo, setKeepAwake, syncReminders } from './lib/platform';
@@ -22,6 +22,7 @@ import { SessionTypes } from './screens/SessionTypes';
 import { Builder } from './screens/Builder';
 import { AvatarScreen } from './screens/AvatarScreen';
 import { CreateChoice } from './screens/CreateChoice';
+import { ProfileScreen } from './screens/Profile';
 // Jeux de société : chargés seulement quand on les ouvre (ouverture de l'app plus rapide).
 const BoardGame = lazy(() => import('./screens/BoardGame').then((m) => ({ default: m.BoardGame })));
 
@@ -47,7 +48,8 @@ function useSystemDark(): boolean {
 export function App() {
   const route = useRoute();
   const settings = useSettings();
-  const schedules = useSchedules();
+  const schedules = useAllSchedules();
+  const profiles = useProfiles();
   const workouts = useWorkouts();
   const systemDark = useSystemDark();
   const [head, ...rest] = route;
@@ -74,6 +76,11 @@ export function App() {
     setKeepAwake(settings.keepAwake);
   }, [settings.keepAwake]);
 
+  // Profil par défaut (« Moi ») et rattachement des données d'avant les profils.
+  useEffect(() => {
+    void ensureProfile();
+  }, []);
+
   // Nettoyage automatique de l'historique ancien.
   useEffect(() => {
     void pruneHistory(settings.historyMonths);
@@ -81,8 +88,8 @@ export function App() {
 
   // Rappels des séances planifiées.
   useEffect(() => {
-    if (schedules && workouts) void syncReminders(schedules, workouts).catch(() => undefined);
-  }, [schedules, workouts]);
+    if (schedules && workouts && profiles) void syncReminders(schedules, workouts, profiles).catch(() => undefined);
+  }, [schedules, workouts, profiles]);
 
   useEffect(() => {
     setFinishHandler(() => go('/resultat', true));
@@ -105,6 +112,7 @@ export function App() {
     case 'planning': screen = <Planning />; break;
     case 'seances': screen = <Library />; break;
     case 'reglages': screen = <SettingsScreen />; break;
+    case 'profil': screen = <ProfileScreen />; nav = false; break;
     case 'seance': screen = <WorkoutDetail id={rest[0]} />; nav = false; break;
     case 'editer': screen = <Editor id={rest[0]} />; nav = false; break;
     case 'rapide': screen = <QuickSetup mode={rest[0]} />; nav = false; break;

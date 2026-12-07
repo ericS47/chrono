@@ -1,7 +1,7 @@
 // Fonctions du téléphone : écran allumé, vibration, contrôles média,
 // stockage persistant, et rappels (notifications du navigateur).
 
-import type { ScheduledSession, Workout } from '../data/types';
+import type { Profile, ScheduledSession, Workout } from '../data/types';
 import { upcomingReminders } from '../data/schedule';
 
 // ---------- Écran toujours allumé ----------
@@ -187,11 +187,13 @@ export async function requestNotifications(): Promise<boolean> {
  * Programme les rappels des prochaines 24 h.
  * Rappel uniquement si l'app est ouverte (limite du navigateur).
  */
-export async function syncReminders(schedules: ScheduledSession[], workouts: Workout[]): Promise<number> {
+export async function syncReminders(schedules: ScheduledSession[], workouts: Workout[], profiles: Profile[] = []): Promise<number> {
   const names = new Map(workouts.map((w) => [w.id, w.name]));
+  // Plusieurs profils : on précise pour qui est la séance.
+  const who = new Map(profiles.length > 1 ? profiles.map((p) => [p.id, p.name]) : []);
   const list = upcomingReminders(schedules, new Date(), 30).slice(0, 60);
-  const body = (sid: string, at: Date, minutes: number | null) =>
-    `${names.get(sid) ?? 'Séance'} à ${new Date(at.getTime() + (minutes ?? 0) * 60_000).toTimeString().slice(0, 5)}`;
+  const body = (sid: string, at: Date, minutes: number | null, pid?: string) =>
+    `${pid && who.has(pid) ? `${who.get(pid)} : ` : ''}${names.get(sid) ?? 'Séance'} à ${new Date(at.getTime() + (minutes ?? 0) * 60_000).toTimeString().slice(0, 5)}`;
 
   webTimers.forEach((t) => clearTimeout(t));
   webTimers = [];
@@ -200,7 +202,7 @@ export async function syncReminders(schedules: ScheduledSession[], workouts: Wor
   for (const r of list.filter((x) => x.at.getTime() < horizon)) {
     webTimers.push(
       window.setTimeout(() => {
-        const text = body(r.sched.workoutId, r.at, r.sched.reminderMinutes);
+        const text = body(r.sched.workoutId, r.at, r.sched.reminderMinutes, r.sched.profileId);
         navigator.serviceWorker?.ready
           .then((reg) => reg.showNotification('Séance prévue', { body: text, icon: 'icon-192.png', tag: r.sched.id + r.date }))
           .catch(() => new Notification('Séance prévue', { body: text }));

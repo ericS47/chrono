@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
-import { ChronoDB, deleteWorkout, exportBackup, getSettings, importBackup, pruneHistory, saveSettings, saveWorkout } from './db';
+import { ChronoDB, currentProfileId, deleteProfile, deleteWorkout, ensureProfile, exportBackup, getSettings, importBackup, pruneHistory, saveSettings, saveWorkout } from './db';
 import { newWorkout } from './defaults';
 import type { SessionLog } from './types';
 
@@ -48,5 +48,44 @@ describe('stockage local', () => {
     await importBackup(backup, true, b);
     expect((await b.workouts.toArray()).map((w) => w.name)).toEqual(['A']);
     await expect(importBackup({ foo: 1 }, true, b)).rejects.toThrow();
+  });
+
+  it('profil par défaut et rattachement des anciennes données', async () => {
+    const d = new ChronoDB('t-prof1');
+    await d.logs.put(log('l1', 1));
+    await d.schedules.put({ id: 's', workoutId: 'w', date: '2026-10-21', time: '18:00', weekdays: [], reminderMinutes: null, status: {}, createdAt: 0 });
+    const id = await ensureProfile(d);
+    expect((await d.profiles.toArray()).map((p) => p.name)).toEqual(['Moi']);
+    expect((await getSettings(d)).profileId).toBe(id);
+    expect((await d.logs.get('l1'))?.profileId).toBe(id);
+    expect((await d.schedules.get('s'))?.profileId).toBe(id);
+    expect(await ensureProfile(d)).toBe(id);
+    expect(await d.profiles.count()).toBe(1);
+    expect(await currentProfileId(d)).toBe(id);
+  });
+
+  it('supprimer un profil efface ses données, jamais le dernier', async () => {
+    const d = new ChronoDB('t-prof2');
+    const a = await ensureProfile(d);
+    await d.profiles.put({ id: 'b', name: 'Léa', createdAt: Date.now() + 1 });
+    await saveSettings({ ...(await getSettings(d)), profileId: 'b' }, d);
+    await d.logs.bulkPut([{ ...log('la', 1), profileId: a }, { ...log('lb', 2), profileId: 'b' }]);
+    await d.weights.put({ id: 'w', profileId: 'b', date: '2026-12-01', kg: 60 });
+    expect(await deleteProfile('b', d)).toBe(true);
+    expect((await d.logs.toArray()).map((l) => l.id)).toEqual(['la']);
+    expect(await d.weights.count()).toBe(0);
+    expect((await getSettings(d)).profileId).toBe(a);
+    expect(await deleteProfile(a, d)).toBe(false);
+  });
+
+  it('la sauvegarde contient profils et pesées', async () => {
+    const a = new ChronoDB('t-prof3');
+    const id = await ensureProfile(a);
+    await a.weights.put({ id: 'w', profileId: id, date: '2026-12-01', kg: 70 });
+    const b = new ChronoDB('t-prof4');
+    await importBackup(JSON.parse(JSON.stringify(await exportBackup(a))), true, b);
+    expect((await b.profiles.toArray()).map((p) => p.id)).toEqual([id]);
+    expect((await b.weights.toArray()).map((w) => w.kg)).toEqual([70]);
+    expect((await getSettings(b)).profileId).toBe(id);
   });
 });

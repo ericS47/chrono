@@ -141,6 +141,8 @@ export interface ScheduledSession {
   /** Statut par occurrence (date AAAA-MM-JJ). Absent = prévue. */
   status: Record<string, 'done' | 'skipped'>;
   createdAt: number;
+  /** Profil à qui appartient la planification. */
+  profileId?: string;
 }
 
 export interface BlockResult {
@@ -166,6 +168,8 @@ export interface SessionLog {
   manual: boolean;
   scheduledId?: string;
   scheduledDate?: string;
+  /** Profil qui a fait la séance. */
+  profileId?: string;
 }
 
 export type SoundEvent = 'start' | 'workEnd' | 'restEnd' | 'countdown' | 'halfway' | 'finish';
@@ -199,6 +203,27 @@ export interface Settings {
   historyMonths: number;
   /** Animation de l'exercice pendant l'effort et avatar (bêta). */
   anim: AnimSettings;
+  /** Profil en cours d'utilisation. */
+  profileId?: string;
+}
+
+/** Profil local (pas un compte : tout reste sur le téléphone). */
+export interface Profile {
+  id: string;
+  name: string;
+  /** Année de naissance (l'âge saisi est converti pour rester juste dans le temps). */
+  birthYear?: number;
+  heightCm?: number;
+  createdAt: number;
+}
+
+/** Pesée d'un profil. */
+export interface WeightEntry {
+  id: string;
+  profileId: string;
+  /** AAAA-MM-JJ */
+  date: string;
+  kg: number;
 }
 
 export const MODE_LABELS: Record<Mode, string> = {

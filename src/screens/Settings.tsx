@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { exportBackup, importBackup, pruneHistory, saveSettings } from '../data/db';
-import { useSettings } from '../data/hooks';
+import { useCurrentProfile, useProfiles, useSettings } from '../data/hooks';
 import type { Settings, SoundEvent, SoundName, SoundSettings } from '../data/types';
 import { audio, SOUND_LABELS } from '../audio/audio';
 import { notificationPermission, platformInfo, requestNotifications, requestPersistentStorage, storageInfo } from '../lib/platform';
@@ -34,6 +34,8 @@ function fmtBytes(n: number): string {
 
 export function SettingsScreen() {
   const s = useSettings();
+  const profile = useCurrentProfile();
+  const profiles = useProfiles();
   const [info, setInfo] = useState<Awaited<ReturnType<typeof storageInfo>>>(null);
   const [perm, setPerm] = useState('default');
   const [msg, setMsg] = useState('');
@@ -92,6 +94,19 @@ export function SettingsScreen() {
   return (
     <main className="screen">
       <div className="page-head"><h1 className="page-title">Réglages</h1></div>
+
+      <section className="section">
+        <h2 className="section-title">Profil</h2>
+        <div className="form">
+          <button className="row row-link" onClick={() => go('/profil')}>
+            <span className="row-text">
+              <span>Mon compte{profile ? ` : ${profile.name}` : ''}</span>
+              <span className="hint">{(profiles?.length ?? 0) > 1 ? `${profiles!.length} profils sur ce téléphone · changer, ajouter, tableau de bord` : 'Âge, taille, poids, tableau de bord, autres profils'}</span>
+            </span>
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>
+      </section>
 
       <section className="section">
         <h2 className="section-title">Son</h2>

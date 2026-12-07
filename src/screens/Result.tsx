@@ -2,7 +2,7 @@ import { useState } from 'react';
 import * as S from '../engine/session';
 import * as T from '../engine/timer';
 import { blockSummary } from '../engine/phases';
-import { db } from '../data/db';
+import { currentProfileId, db } from '../data/db';
 import { useSettings, useWorkouts } from '../data/hooks';
 import { setOccurrenceStatus } from '../data/actions';
 import type { BlockResult, SessionLog, Workout } from '../data/types';
@@ -130,7 +130,7 @@ function ResultForm({ manual, finished }: { manual: boolean; finished: S.Session
         manual: true,
       };
     }
-    await db.logs.put(log);
+    await db.logs.put({ ...log, profileId: log.profileId ?? (await currentProfileId()) });
     if (log.scheduledId && log.scheduledDate) await setOccurrenceStatus(log.scheduledId, log.scheduledDate, 'done');
     S.discard();
     go(`/historique/${log.id}`, true);

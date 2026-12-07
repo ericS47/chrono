@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { db } from '../data/db';
+import { currentProfileId, db } from '../data/db';
 import { useWorkouts } from '../data/hooks';
 import type { ScheduledSession } from '../data/types';
 import { dayShort, isoDate, uid } from '../lib/format';
@@ -50,7 +50,7 @@ export function ScheduleForm() {
   const toggleDay = (d: number) => setS({ ...s, weekdays: s.weekdays.includes(d) ? s.weekdays.filter((x) => x !== d) : [...s.weekdays, d].sort() });
 
   const save = async () => {
-    await db.schedules.put({ ...s, until: s.weekdays.length ? s.until || undefined : undefined });
+    await db.schedules.put({ ...s, until: s.weekdays.length ? s.until || undefined : undefined, profileId: s.profileId ?? (await currentProfileId()) });
     go('/planning', true);
   };
 
