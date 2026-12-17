@@ -20,7 +20,7 @@ Thème sombre disponible en option (jetons dans `src/styles.css`, `:root[data-th
 ## Mise en page
 
 - **Barre d’onglets** en bas : Accueil / Planning / Séances / Réglages.
-- **Accueil** : salutation (suivie du prénom s’il y a plusieurs profils) et slogan, à droite l’historique et une pastille ronde accent aux initiales du profil qui ouvre « Mon compte », carte « Séance du jour » pleine couleur accent (Démarrer, Décaler ; ou « Rien de prévu »), deux grandes tuiles centrées avec icône, puis la dernière séance faite.
+- **Accueil** : salutation (suivie du prénom s’il y a plusieurs profils) et slogan, à droite l’historique et une pastille ronde accent aux initiales du profil qui ouvre « Mon compte », des bandeaux (séance en cours : Reprendre ; séance terminée non enregistrée : Enregistrer ; brouillon de séance : Reprendre / Jeter), carte « Séance du jour » pleine couleur accent (Démarrer, Décaler ; ou « Rien de prévu »), deux grandes tuiles centrées avec icône, puis la dernière séance faite.
   - « Ma séance » (à gauche) ouvre Séances › Mes séances : bouton rond « Créer », 2 favoris au plus, la dernière séance faite, puis « Toutes mes séances » repliées.
   - « Types de séances » (à droite) ouvre les 10 modes + « WOD connus » : tuiles **remplies de la couleur du mode**, 2 par ligne, titre centré, sans description.
 - **Créer** : deux gros boutons, « Séance de sport » (créateur de séance) et « Jeu de société ».

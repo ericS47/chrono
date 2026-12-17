@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { db, saveWorkout } from '../data/db';
+import { clearDraft, draftPath, loadDraft, saveDraft } from '../lib/drafts';
 import { useSettings } from '../data/hooks';
 import type { TimelineGroup, TimelineItem, TimelineSeries, TimelineStep, Workout } from '../data/types';
 import { expandTimeline, timelineDuration } from '../engine/timeline';
@@ -16,7 +17,6 @@ import { EXERCISE_BY_ID, isExerciseId } from '../anim/exercises';
 import { ExercisePicker } from '../anim/ExercisePicker';
 import { ExerciseFigure, FigureFrame } from '../anim/Figure';
 
-const DRAFT_KEY = 'chrono.createur.brouillon';
 const DEFAULT_DUR = { effort: 30, rest: 15 };
 const LABEL = { effort: 'Effort', rest: 'Repos' };
 const PRESETS = { effort: [20, 30, 40, 45, 60, 90, 120, 300], rest: [10, 15, 20, 30, 45, 60, 90, 120] };
@@ -99,43 +99,49 @@ export function Builder({ id }: { id?: string }) {
   const [lastAdded, setLastAdded] = useState<string | null>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
 
-  // Chargement : séance existante, ou brouillon d'une nouvelle séance.
+  const draftAt = draftPath('creer', id);
+  // Contenu enregistré (séance existante) : sert à savoir s'il y a des changements à garder.
+  const savedRef = useRef<string>(JSON.stringify({ name: '', prep: null, items: [] }));
+
+  // Chargement : séance existante ou nouvelle, puis brouillon non enregistré s'il y en a un.
   useEffect(() => {
+    const apply = (d: { name?: string; prep?: number | null; items?: TimelineItem[] } | undefined) => {
+      if (!d) return;
+      setName(d.name ?? '');
+      setPrep(d.prep ?? null);
+      setItems(d.items ?? []);
+    };
+    const restore = () => {
+      const d = loadDraft<{ name: string; prep: number | null; items: TimelineItem[] }>(draftAt);
+      if (d) {
+        apply(d.data);
+        if (id) setToast('Modifications non enregistrées reprises');
+      }
+      setReady(true);
+    };
     if (id) {
       void db.workouts.get(id).then((w) => {
         if (w && isBuilderWorkout(w)) {
           setLoaded(w);
-          setName(w.name);
-          setPrep(w.prepSeconds ?? null);
-          setItems(w.blocks[0].params.timeline ?? []);
-        }
-        setReady(true);
+          const base = { name: w.name, prep: w.prepSeconds ?? null, items: w.blocks[0].params.timeline ?? [] };
+          savedRef.current = JSON.stringify(base);
+          apply(base);
+          restore();
+        } else setReady(true);
       });
       return;
     }
-    try {
-      const raw = localStorage.getItem(DRAFT_KEY);
-      if (raw) {
-        const d = JSON.parse(raw) as { name: string; prep: number | null; items: TimelineItem[] };
-        setName(d.name ?? '');
-        setPrep(d.prep ?? null);
-        setItems(d.items ?? []);
-      }
-    } catch {
-      /* brouillon illisible : on repart de zéro */
-    }
-    setReady(true);
+    restore();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // Brouillon d'une nouvelle séance, pour ne rien perdre si l'app se ferme.
+  // Brouillon gardé à chaque changement, pour ne rien perdre si l'on quitte sans enregistrer.
   useEffect(() => {
-    if (!ready || !isNew) return;
-    try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ name, prep, items }));
-    } catch {
-      /* stockage indisponible */
-    }
-  }, [ready, isNew, name, prep, items]);
+    if (!ready || (id && !loaded)) return;
+    const cur = JSON.stringify({ name, prep, items });
+    if (cur === savedRef.current) clearDraft(draftAt);
+    else saveDraft(draftAt, name.trim() || (loaded?.name ?? 'Séance sans nom'), { name, prep, items });
+  }, [ready, id, loaded, draftAt, name, prep, items]);
 
   useEffect(() => {
     if (!toast) return;
@@ -436,13 +442,8 @@ export function Builder({ id }: { id?: string }) {
     }
     const w = buildWorkout();
     await saveWorkout(w);
-    if (isNew) {
-      try {
-        localStorage.removeItem(DRAFT_KEY);
-      } catch {
-        /* rien à faire */
-      }
-    }
+    savedRef.current = JSON.stringify({ name, prep, items });
+    clearDraft(draftAt);
     return w;
   };
   const saveAndOpen = async () => {

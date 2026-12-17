@@ -7,6 +7,7 @@ import { audio } from '../audio/audio';
 import { computeCues } from './cues';
 import { buildPhases, type Phase } from './phases';
 import * as T from './timer';
+import { keepSavedRun } from './resume';
 import { setMediaSession, vibrate } from '../lib/platform';
 
 export interface Session {
@@ -36,8 +37,6 @@ const now = () => performance.now();
 // changement, avec l'heure réelle, pour être reprise au même point à la réouverture.
 
 const SAVE_KEY = 'chrono.session';
-/** Au-delà, une séance enregistrée est considérée comme abandonnée. */
-const SAVE_MAX_AGE = 12 * 3600_000;
 
 interface Saved {
   session: Session;
@@ -59,13 +58,19 @@ function load(): Session | null {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const saved = JSON.parse(raw) as Saved;
-    if (Date.now() - saved.wall > SAVE_MAX_AGE || !saved.session?.run) {
+    if (!saved.session?.run) {
       localStorage.removeItem(SAVE_KEY);
       return null;
     }
     // Même instant réel, exprimé dans l'horloge de cette nouvelle ouverture.
-    const delta = now() - (Date.now() - saved.wall) - saved.perf;
-    return { ...saved.session, run: T.shiftRun(saved.session.run, delta) };
+    const age = Date.now() - saved.wall;
+    const delta = now() - age - saved.perf;
+    const run = T.shiftRun(saved.session.run, delta);
+    if (!keepSavedRun(run, age, now())) {
+      localStorage.removeItem(SAVE_KEY);
+      return null;
+    }
+    return { ...saved.session, run };
   } catch {
     return null;
   }

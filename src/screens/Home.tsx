@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { clearDraft, listDrafts, onDraftsChange } from '../lib/drafts';
 import { useCurrentProfile, useLogs, useProfiles, useSchedules, useSettings, useWorkouts } from '../data/hooks';
 import { initials } from './Profile';
 import { occurrencesBetween } from '../data/schedule';
@@ -28,6 +29,8 @@ export function Home() {
   const settings = useSettings();
   const session = useSession();
   const profile = useCurrentProfile();
+  const [drafts, setDrafts] = useState(listDrafts);
+  useEffect(() => onDraftsChange(() => setDrafts(listDrafts())), []);
   const profiles = useProfiles();
 
   const byId = useMemo(() => new Map((workouts ?? []).map((w) => [w.id, w])), [workouts]);
@@ -63,6 +66,21 @@ export function Home() {
         <div className="banner">
           <span>Une séance est en cours : <b>{session.workout.name}</b></span>
           <button className="btn small" onClick={() => go('/chrono')}>Reprendre</button>
+        </div>
+      )}
+      {drafts.map((d) => (
+        <div key={d.path} className="banner">
+          <span>Séance en création, pas encore enregistrée : <b>{d.name || 'Séance sans nom'}</b></span>
+          <span style={{ display: 'flex', gap: 6, flex: 'none' }}>
+            <button className="btn small" onClick={() => go(d.path)}>Reprendre</button>
+            <button className="btn small ghost" onClick={() => { if (window.confirm('Jeter ce brouillon ? Les changements non enregistrés seront perdus.')) clearDraft(d.path); }}>Jeter</button>
+          </span>
+        </div>
+      ))}
+      {session && !running && (
+        <div className="banner">
+          <span>Séance terminée, pas encore enregistrée : <b>{session.workout.name}</b></span>
+          <button className="btn small" onClick={() => go('/resultat')}>Enregistrer</button>
         </div>
       )}
 

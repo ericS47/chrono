@@ -107,7 +107,8 @@ test('résultat prérempli conservé après rechargement de la page', async ({ p
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await expect(time).toHaveValue(before);
 
-  // AMRAP : tours complets
+  // AMRAP : tours complets (« Ne pas enregistrer » demande confirmation)
+  page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Ne pas enregistrer' }).click();
   await page.goto('./#/rapide/amrap');
   await page.getByRole('button', { name: 'Démarrer' }).click();
@@ -946,4 +947,51 @@ test('profils : fiche, pesée, IMC, changer de séance et suivi séparé', async
   await page.goto('./#/profil');
   await page.getByRole('button', { name: /Eric/ }).click();
   await expect(page.locator('.plan-card').first()).toContainText('Séance A');
+});
+
+test('séance terminée non validée : retrouvée le lendemain', async ({ page }) => {
+  await page.goto('./#/rapide/tabata');
+  await page.getByRole('button', { name: 'Démarrer' }).click();
+  await page.getByRole('button', { name: 'Démarrer' }).click();
+  await page.clock.runFor(10 * 60_000);
+  await expect(page.getByText('Séance terminée')).toBeVisible();
+  // L'app est fermée sans valider, puis rouverte le lendemain.
+  await page.goto('about:blank');
+  await page.clock.setFixedTime(new Date('2026-10-22T09:00:00'));
+  await page.goto('./');
+  await expect(page.getByText('Séance terminée')).toBeVisible();
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  // Enregistrée avec l'heure réelle de la séance, pas celle de la validation.
+  await expect(page.getByText('Mercredi 21 octobre · 17:00')).toBeVisible();
+});
+
+test('séance en création quittée par erreur : brouillon repris depuis l’accueil', async ({ page }) => {
+  await page.goto('./#/creer');
+  await page.getByLabel('Nom de la séance').fill('Ma séance du soir');
+  await page.getByRole('button', { name: 'Effort', exact: true }).click();
+  await page.getByRole('button', { name: 'Repos', exact: true }).click();
+  // Fausse manipulation : retour, puis l'app est rouverte.
+  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.goto('./');
+  await page.reload();
+  const banner = page.locator('.banner', { hasText: 'Ma séance du soir' });
+  await expect(banner).toContainText('pas encore enregistrée');
+  await banner.getByRole('button', { name: 'Reprendre' }).click();
+  await expect(page.getByLabel('Nom de la séance')).toHaveValue('Ma séance du soir');
+  await expect(page.getByTestId('builder-total')).toHaveText('0:55');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('heading', { name: 'Ma séance du soir' })).toBeVisible();
+  await page.goto('./');
+  await expect(page.locator('.banner', { hasText: 'Ma séance du soir' })).toHaveCount(0);
+
+  // Modification d'une séance existante, quittée sans enregistrer.
+  await page.goto('./#/seances');
+  await page.getByRole('button', { name: /Toutes mes séances/ }).click();
+  await page.locator('.item-title', { hasText: 'Ma séance du soir' }).click();
+  await page.getByRole('button', { name: 'Modifier' }).click();
+  await page.getByRole('button', { name: 'Effort', exact: true }).click();
+  await page.goto('./');
+  await page.locator('.banner', { hasText: 'Ma séance du soir' }).getByRole('button', { name: 'Reprendre' }).click();
+  await expect(page.getByTestId('builder-total')).toHaveText('1:25');
 });

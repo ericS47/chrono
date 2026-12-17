@@ -98,14 +98,16 @@ function ResultForm({ manual, finished }: { manual: boolean; finished: S.Session
   const save = async () => {
     let log: SessionLog;
     if (finished) {
-      const wall = Date.now() - (S.clock() - (finished.run.startedAt ?? S.clock()));
+      // Heures réelles de début et de fin (la séance peut être validée bien après, ex. le lendemain).
+      const toWall = (t: number | null) => Date.now() - (S.clock() - (t ?? S.clock()));
+      const wall = toWall(finished.run.startedAt);
       log = {
         id: uid(),
         workoutId: finished.quick ? null : finished.workout.id,
         workoutName: finished.workout.name,
         snapshot: structuredClone(finished.workout),
         startedAt: Math.round(wall),
-        endedAt: Date.now(),
+        endedAt: Math.round(toWall(finished.run.endedAt)),
         durationSec,
         results,
         rpe,
@@ -136,7 +138,8 @@ function ResultForm({ manual, finished }: { manual: boolean; finished: S.Session
     go(`/historique/${log.id}`, true);
   };
 
-  const skipSave = async () => {
+  const skipSave = async (ask = true) => {
+    if (ask && !window.confirm('Ne pas enregistrer cette séance ? Elle ne sera pas dans ton historique.')) return;
     // La séance planifiée est quand même marquée comme faite.
     if (finished?.scheduledId && finished.scheduledDate) await setOccurrenceStatus(finished.scheduledId, finished.scheduledDate, 'done');
     close();
@@ -169,14 +172,14 @@ function ResultForm({ manual, finished }: { manual: boolean; finished: S.Session
           <h2 className="section-title">Enregistrer cette séance dans l’historique ?</h2>
           <div className="btn-row">
             <button className="btn" onClick={() => setWantSave(true)}>Enregistrer</button>
-            <button className="btn secondary" onClick={() => void skipSave()}>Ne pas enregistrer</button>
+            <button className="btn secondary" onClick={() => void skipSave(false)}>Ne pas enregistrer</button>
           </div>
         </section>
       )}
 
       {!showForm && mode === 'never' && (
         <div className="btn-row">
-          <button className="btn" onClick={() => void skipSave()}>Terminer</button>
+          <button className="btn" onClick={() => void skipSave(false)}>Terminer</button>
           <button className="btn secondary" onClick={() => setWantSave(true)}>Enregistrer quand même</button>
         </div>
       )}

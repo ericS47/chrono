@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { db, saveWorkout } from '../data/db';
+import { clearDraft, draftPath, loadDraft, saveDraft } from '../lib/drafts';
 import { useSettings } from '../data/hooks';
 import { defaultBlock, newWorkout, SUGGESTED_TAGS } from '../data/defaults';
 import { ALL_MODES, MODE_COLORS, MODE_DESC, MODE_LABELS, type Block, type Mode, type Workout } from '../data/types';
@@ -25,17 +26,39 @@ function ModePicker({ onPick, onClose }: { onPick: (m: Mode) => void; onClose: (
   );
 }
 
+/** Contenu d'une séance sans ses identifiants ni dates : pour savoir si une nouvelle séance a été modifiée. */
+function newWorkoutShape(w: Workout = newWorkout()) {
+  return { name: w.name, description: w.description, tags: w.tags, prep: w.prepSeconds, sound: w.sound, blocks: w.blocks.map((b) => ({ mode: b.mode, params: b.params, exercises: b.exercises, restAfter: b.restAfter, name: b.name })) };
+}
+
 export function Editor({ id }: { id?: string }) {
   const settings = useSettings();
-  const [w, setW] = useState<Workout | null>(id === 'nouvelle' || !id ? newWorkout() : null);
+  const isNew = id === 'nouvelle' || !id;
+  const draftAt = draftPath('editer', isNew ? undefined : id);
+  const [w, setW] = useState<Workout | null>(() => (isNew ? loadDraft<Workout>(draftAt)?.data ?? newWorkout() : null));
   const [open, setOpen] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [tagText, setTagText] = useState('');
+  // Contenu enregistré : un brouillon n'est gardé que s'il y a des changements.
+  const [saved, setSaved] = useState<string | null>(() => (isNew ? JSON.stringify(newWorkoutShape()) : null));
 
   useEffect(() => {
-    if (!id || id === 'nouvelle') return;
-    void db.workouts.get(id).then((x) => setW(x ?? newWorkout()));
+    if (isNew) return;
+    void db.workouts.get(id!).then((x) => {
+      const base = x ?? newWorkout();
+      setSaved(JSON.stringify(base));
+      setW(loadDraft<Workout>(draftAt)?.data ?? base);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  // Brouillon gardé à chaque changement, pour ne rien perdre si l'on quitte sans enregistrer.
+  useEffect(() => {
+    if (!w || saved === null) return;
+    const shape = isNew ? JSON.stringify(newWorkoutShape(w)) : JSON.stringify(w);
+    if (shape === saved) clearDraft(draftAt);
+    else saveDraft(draftAt, w.name.trim() || 'Séance sans nom', w);
+  }, [w, saved, isNew, draftAt]);
 
   useEffect(() => {
     if (w && open === null && w.blocks.length === 1 && id === 'nouvelle') setOpen(w.blocks[0].id);
@@ -61,6 +84,7 @@ export function Editor({ id }: { id?: string }) {
   const save = async () => {
     const final = { ...w, name: w.name.trim() || 'Séance sans nom' };
     await saveWorkout(final);
+    clearDraft(draftAt);
     go(`/seance/${final.id}`, true);
   };
 
