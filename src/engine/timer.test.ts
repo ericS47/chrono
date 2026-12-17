@@ -116,4 +116,18 @@ describe('moteur de chrono', () => {
     expect(n.state.phases[n.state.index]).toBe(extra);
     expect(T.insertPhase(T.stop(r, 20_000), extra).phases).toHaveLength(r.phases.length);
   });
+
+  it('remplace les phases en ajoutant plusieurs étapes plus loin, sans toucher aux temps', () => {
+    let s = T.start(T.createRun(tabata()), 0);
+    s = T.tick(s, 12_000).state; // 1er effort
+    const extra = { kind: 'work' as const, label: 'Effort', duration: 20, countUp: false, blockIndex: 0, mode: null };
+    const phases = [...s.phases, extra, extra];
+    const r = T.replacePhases(s, phases, s.phases.length, 2);
+    expect(r.phases).toHaveLength(s.phases.length + 2);
+    expect(r.spent).toHaveLength(r.phases.length);
+    expect(T.elapsed(r, 15_000)).toBe(T.elapsed(s, 15_000));
+    // Refusé : avant la phase en cours, ou nombre incohérent.
+    expect(T.replacePhases(s, phases, s.index, 2)).toBe(s);
+    expect(T.replacePhases(s, phases, s.phases.length, 1)).toBe(s);
+  });
 });

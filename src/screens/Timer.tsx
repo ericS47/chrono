@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import * as S from '../engine/session';
 import * as T from '../engine/timer';
 import type { Phase } from '../engine/phases';
+import { canRepeat } from '../engine/extend';
 import { blockTitle, estimateWorkout } from '../engine/phases';
 import { fmtClock, fmtShort } from '../lib/format';
 import { go } from '../lib/router';
@@ -81,10 +82,50 @@ function mainLabel(phases: Phase[], i: number): string {
 
 const ADD_DURATIONS = [15, 30, 45, 60, 90, 120, 180];
 
-/** Étape oubliée : effort ou repos ajouté juste après l'étape en cours. */
-function AddStepSheet({ onClose }: { onClose: () => void }) {
+/**
+ * Ajout pendant la séance. Séance du créateur : une série de plus, un bloc de plus, ou autre ;
+ * « Autre » (et les autres séances) : effort ou repos ajouté juste après l'étape en cours.
+ */
+function AddStepSheet({ phases, index, onClose }: { phases: Phase[]; index: number; onClose: () => void }) {
+  const ph = phases[index];
+  const can = canRepeat(phases, index);
+  const [view, setView] = useState<'choice' | 'step'>(can.series || can.group ? 'choice' : 'step');
   const [kind, setKind] = useState<'work' | 'rest'>('rest');
   const [dur, setDur] = useState(30);
+  if (view === 'choice') {
+    const sets = ph.sets ?? 1;
+    // Bloc de travail en cours : le nombre de passages est porté par la phase si l'étape n'est pas dans une série.
+    const passes = phases.find((p, j) => j >= index && p.groupId === ph.groupId && p.rounds)?.rounds ?? 1;
+    const add = (k: 'series' | 'group') => { S.repeatPart(k); onClose(); };
+    return (
+      <Sheet title="Ajouter" onClose={onClose}>
+        <div className="list">
+          {can.series && (
+            <button className="item" onClick={() => add('series')}>
+              <div className="item-main">
+                <span className="item-title">Une série de plus</span>
+                <span className="item-sub">{sets} → {sets + 1} séries, à la fin de la série en cours</span>
+              </div>
+            </button>
+          )}
+          {can.group && (
+            <button className="item" onClick={() => add('group')}>
+              <div className="item-main">
+                <span className="item-title">Un bloc de plus</span>
+                <span className="item-sub">{ph.detail ? `« ${ph.detail} » : ` : ''}{passes} → {passes + 1} passages, à la fin du bloc en cours</span>
+              </div>
+            </button>
+          )}
+          <button className="item" onClick={() => setView('step')}>
+            <div className="item-main">
+              <span className="item-title">Autre</span>
+              <span className="item-sub">Un effort ou un repos, juste après l’étape en cours</span>
+            </div>
+          </button>
+        </div>
+      </Sheet>
+    );
+  }
   return (
     <Sheet title="Ajouter une étape" onClose={onClose}>
       <div className="add-kind">
@@ -233,7 +274,7 @@ export function TimerScreen() {
         <button className="zoom-add" aria-label="Ajouter une étape" onClick={(e) => { e.stopPropagation(); setAdding(true); }}><IconPlus size={26} /></button>
         {adding && (
           <div onClick={(e) => e.stopPropagation()}>
-            <AddStepSheet onClose={() => setAdding(false)} />
+            <AddStepSheet phases={phases} index={run.index} onClose={() => setAdding(false)} />
           </div>
         )}
         <span className="zoom-hint">Touchez l’écran pour revenir</span>

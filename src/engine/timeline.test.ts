@@ -40,7 +40,7 @@ describe('créateur de séance : timeline', () => {
 
   it('ignore les durées nulles et une série d’une seule répétition n’a pas de numéro', () => {
     const flat = expandTimeline([e(0), { id: 's', type: 'series', reps: 1, between: 30, children: [e(20) as never] }]);
-    expect(flat).toEqual([{ kind: 'work', duration: 20, label: 'Effort', note: undefined }]);
+    expect(flat).toEqual([{ kind: 'work', duration: 20, label: 'Effort', note: undefined, seriesId: 's' }]);
   });
 });
 

@@ -995,3 +995,44 @@ test('séance en création quittée par erreur : brouillon repris depuis l’acc
   await page.locator('.banner', { hasText: 'Ma séance du soir' }).getByRole('button', { name: 'Reprendre' }).click();
   await expect(page.getByTestId('builder-total')).toHaveText('1:25');
 });
+
+test('chrono agrandi : « + » propose une série de plus, un bloc de plus ou autre', async ({ page }) => {
+  const w: Workout = {
+    id: 'wa', name: 'Ajouts', tags: [], favorite: false, prepSeconds: 0, createdAt: 0, updatedAt: 0,
+    blocks: [{
+      id: 'b', mode: 'custom', exercises: [], restAfter: 0,
+      params: { timeline: [{
+        id: 'g', type: 'group', name: 'Circuit', reps: 2, between: 0,
+        children: [{ id: 's', type: 'series', reps: 3, between: 0, children: [{ id: 'e', type: 'effort', duration: 20, note: 'Squats' }, { id: 'r', type: 'rest', duration: 10 }] }],
+      }] },
+    }],
+  };
+  await page.goto(`./#/partage/${encodeWorkout(w)}`);
+  await page.getByRole('button', { name: 'Ajouter à mes séances' }).click();
+  await page.getByRole('button', { name: 'Démarrer' }).click();
+  await page.getByRole('button', { name: 'Démarrer' }).click();
+  await page.getByRole('button', { name: 'Agrandir le chrono' }).click();
+  await expect(page.locator('.zoom-info')).toContainText('Série 1 / 3');
+
+  // Une série de plus
+  await page.getByRole('button', { name: 'Ajouter une étape' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Ajouter' });
+  await expect(sheet.getByRole('button', { name: /Autre/ })).toBeVisible();
+  await sheet.getByRole('button', { name: /Une série de plus/ }).click();
+  await expect(page.locator('.zoom-info')).toContainText('Série 1 / 4');
+
+  // Un bloc de plus
+  await page.getByRole('button', { name: 'Ajouter une étape' }).click();
+  await page.getByRole('dialog', { name: 'Ajouter' }).getByRole('button', { name: /Un bloc de plus/ }).click();
+  await expect(page.getByTestId('zoom-count')).toHaveText('Bloc : 1/3');
+
+  // Autre : l'ajout d'un effort ou d'un repos reste comme avant.
+  await page.getByRole('button', { name: 'Ajouter une étape' }).click();
+  await page.getByRole('dialog', { name: 'Ajouter' }).getByRole('button', { name: /Autre/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Ajouter une étape' })).toBeVisible();
+  await page.getByRole('dialog', { name: 'Ajouter une étape' }).getByRole('button', { name: 'Effort' }).click();
+  await page.getByRole('button', { name: '1:00', exact: true }).click();
+  await page.getByRole('button', { name: 'Ajouter après l’étape en cours' }).click();
+  await page.getByRole('button', { name: 'Étape suivante' }).click();
+  await expect(page.getByTestId('zoom-value')).toHaveText('1:00');
+});

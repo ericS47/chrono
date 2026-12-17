@@ -20,6 +20,9 @@ export interface TimelineFlatStep {
   rounds?: number;
   /** Nom du bloc de travail. */
   group?: string;
+  /** Identifiants de la série et du bloc de travail d'où vient l'étape (ajout en cours de séance). */
+  seriesId?: string;
+  groupId?: string;
   /**
    * Avancement dans le bloc de travail en cours. Bloc répété : passage en cours sur le nombre de
    * passages (3/7). Bloc fait une fois : étape en cours sur le nombre d'étapes, un effort comptant
@@ -87,14 +90,14 @@ function expandItem(item: TimelineItem): TimelineFlatStep[] {
     kids.forEach((k, i) => {
       if (r === reps && i === kids.length - 1 && isRest(k)) return;
       for (const x of expandItem(k)) {
-        if (it.type === 'series') out.push(reps > 1 ? { ...x, set: r, sets: reps } : x);
-        else out.push({ ...x, group: x.group ?? name, ...(reps > 1 && x.round === undefined ? { round: r, rounds: reps } : {}), ...place(i, r, x) });
+        if (it.type === 'series') out.push(reps > 1 ? { ...x, set: r, sets: reps, seriesId: it.id } : { ...x, seriesId: it.id });
+        else out.push({ ...x, groupId: it.id, group: x.group ?? name, ...(reps > 1 && x.round === undefined ? { round: r, rounds: reps } : {}), ...place(i, r, x) });
       }
     });
     if (r < reps && it.between > 0 && !isRest(kids[kids.length - 1])) {
       out.push({
         kind: 'rest', duration: it.between, label: 'Récupération',
-        ...(it.type === 'series' ? { set: r, sets: reps } : { group: name, round: r, rounds: reps, ...place(kids.length - 1, r) }),
+        ...(it.type === 'series' ? { set: r, sets: reps, seriesId: it.id } : { group: name, groupId: it.id, round: r, rounds: reps, ...place(kids.length - 1, r) }),
       });
     }
   }

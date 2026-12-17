@@ -34,6 +34,9 @@ export interface Phase {
   laps?: boolean;
   /** Exercice animé choisi dans le créateur (sinon reconnu d'après le nom). */
   exercise?: string;
+  /** Créateur de séance : série et bloc de travail d'où vient la phase. */
+  seriesId?: string;
+  groupId?: string;
 }
 
 const DEFAULTS = {
@@ -183,6 +186,8 @@ export function buildBlockPhases(block: Block, blockIndex: number): Phase[] {
             set: st.set, sets: st.sets, round: st.round, rounds: st.rounds, detail: st.group,
             ...(st.items ? { step: st.item, steps: st.items } : {}),
             ...(st.exercise ? { exercise: st.exercise } : {}),
+            ...(st.seriesId ? { seriesId: st.seriesId } : {}),
+            ...(st.groupId ? { groupId: st.groupId } : {}),
           });
         }
         break;

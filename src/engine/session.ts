@@ -8,6 +8,7 @@ import { computeCues } from './cues';
 import { buildPhases, type Phase } from './phases';
 import * as T from './timer';
 import { keepSavedRun } from './resume';
+import { repeatOnce, type RepeatKind } from './extend';
 import { setMediaSession, vibrate } from '../lib/platform';
 
 export interface Session {
@@ -285,6 +286,20 @@ export function insertStep(kind: 'work' | 'rest', duration: number): void {
   set(s);
   reschedule(s, false);
   media(s);
+}
+
+/** Séance du créateur : une répétition de plus de la série, ou un passage de plus du bloc en cours. */
+export function repeatPart(kind: RepeatKind): boolean {
+  if (!current || current.run.status === 'finished') return false;
+  const r = repeatOnce(current.phases, current.run.index, kind);
+  if (!r) return false;
+  const run = T.replacePhases(current.run, r.phases, r.at, r.count);
+  if (run === current.run) return false;
+  const s = { ...current, phases: run.phases, run };
+  set(s);
+  reschedule(s, false);
+  media(s);
+  return true;
 }
 
 /** Arrête la séance (bouton « Terminer ») : elle passe à l'état terminé. */

@@ -210,12 +210,19 @@ export function shiftRun(s: RunState, delta: number): RunState {
  * pendant la séance). Le temps de la phase courante n'est pas touché.
  */
 export function insertPhase(s: RunState, ph: Phase): RunState {
-  if (s.status === 'finished') return s;
   const at = s.index + 1;
-  const phases = [...s.phases.slice(0, at), ph, ...s.phases.slice(at)];
-  const spent = [...s.spent.slice(0, at), 0, ...s.spent.slice(at)];
+  return replacePhases(s, [...s.phases.slice(0, at), ph, ...s.phases.slice(at)], at, 1);
+}
+
+/**
+ * Remplace la liste des phases par `phases`, qui contient `count` phases ajoutées à partir de
+ * `at` (après la phase courante). Les phases déjà faites et la phase courante gardent leur temps.
+ */
+export function replacePhases(s: RunState, phases: Phase[], at: number, count: number): RunState {
+  if (s.status === 'finished' || at <= s.index || phases.length !== s.phases.length + count) return s;
+  const spent = [...s.spent.slice(0, at), ...Array<number>(count).fill(0), ...s.spent.slice(at)];
   // Les temps intermédiaires sont rangés par numéro de phase : on décale ceux d'après.
   const laps: Record<number, number[]> = {};
-  for (const [k, v] of Object.entries(s.laps)) laps[+k >= at ? +k + 1 : +k] = v;
+  for (const [k, v] of Object.entries(s.laps)) laps[+k >= at ? +k + count : +k] = v;
   return { ...s, phases, spent, laps };
 }
