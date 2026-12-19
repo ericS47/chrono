@@ -11,7 +11,7 @@ import { launchWorkout } from '../lib/launch';
 import { enterFullscreen, exitFullscreen } from '../lib/platform';
 import { Sheet } from '../ui/kit';
 import { ExerciseFigure } from '../anim/Figure';
-import { phaseAnims } from '../anim/phase';
+import { phaseAnims, upcomingAnims } from '../anim/phase';
 import {
   IconArrowRight, IconClose, IconExpand, IconFlag, IconSkip, IconMinus, IconMute, IconPause, IconPlay, IconPlus, IconPrev, IconSound,
 } from '../ui/icons';
@@ -224,6 +224,10 @@ export function TimerScreen() {
   const anims = settings.anim.enabled && !idle && !ph.laps ? phaseAnims(ph, block) : [];
   // Plusieurs exercices (AMRAP…) : on les montre à tour de rôle, 8 s chacun.
   const anim = anims.length ? anims[Math.floor(el / 8000) % anims.length] : null;
+  // Pendant le repos (et la préparation) : les exercices du bloc qui suit, 4 s chacun.
+  const coming = settings.anim.enabled && !ph.laps && !anim ? upcomingAnims(phases, run.index, workout.blocks) : null;
+  const comingAnim = coming ? coming.list[Math.floor(el / 4000) % coming.list.length] : null;
+  const shown = anim ?? comingAnim;
 
   if (zoomed) {
     // En haut à gauche : avancement dans le bloc de travail (créateur de séance), la série étant déjà
@@ -241,7 +245,7 @@ export function TimerScreen() {
       ? `Ensuite : ${nextPh.kind === 'rest' ? 'Repos' : nextPh.label}${nextPh.duration ? ` ${fmtShort(nextPh.duration)}` : ''}`
       : 'Dernière phase';
     return (
-      <div className={`timer zoom ${cls}${anim ? ' has-anim' : ''}`} role="button" tabIndex={0} aria-label="Quitter l’affichage agrandi" onClick={() => setZoom(false)}>
+      <div className={`timer zoom ${cls}${shown ? ' has-anim' : ''}`} role="button" tabIndex={0} aria-label="Quitter l’affichage agrandi" onClick={() => setZoom(false)}>
         <div className="zoom-rest" data-testid="zoom-rest">
           <div className="zoom-rest-row">
             <span className="num">{totalLeft > 0 ? `Reste ${fmtClock(totalLeft)}` : `Écoulé ${fmtClock(el / 1000)}`}</span>
@@ -259,9 +263,10 @@ export function TimerScreen() {
           {reps && <span>{reps}</span>}
         </div>
         {/* Raccourcis : sans quitter l'affichage agrandi. */}
-        {anim && (
+        {shown && (
           <div className="zoom-anim" data-testid="zoom-anim">
-            <ExerciseFigure exercise={anim.id} avatar={settings.anim.avatar} playing={running} />
+            <ExerciseFigure exercise={shown.id} avatar={settings.anim.avatar} playing={running} />
+            {comingAnim && <span className="zoom-anim-cap" data-testid="zoom-coming">À suivre : {comingAnim.name}{coming!.list.length > 1 ? ` (${coming!.list.indexOf(comingAnim) + 1}/${coming!.list.length})` : ''}</span>}
           </div>
         )}
         <div className="zoom-ctl" onClick={(e) => e.stopPropagation()}>
@@ -285,7 +290,7 @@ export function TimerScreen() {
   const upcoming = phases.slice(run.index, run.index + 3);
 
   return (
-    <div className={`timer ${cls}${anim ? ' has-anim' : ''}`}>
+    <div className={`timer ${cls}${shown ? ' has-anim' : ''}`}>
       <div className="timer-top">
         <button className="icon-btn" aria-label="Arrêter" onClick={() => (idle ? (S.discard(), go('/', true)) : setConfirm(true))}>
           <IconClose size={18} />
@@ -390,6 +395,16 @@ export function TimerScreen() {
                     {nextPh && <span className="anim-next">Ensuite : {nextPh.kind === 'rest' ? 'Repos' : nextPh.label}{nextPh.duration ? ` ${fmtShort(nextPh.duration)}` : ''}</span>}
                   </>
                 )}
+              </div>
+            </div>
+          ) : coming && comingAnim ? (
+            <div className="glass anim-card" data-testid="coming-card">
+              <ExerciseFigure exercise={comingAnim.id} avatar={settings.anim.avatar} playing={running} />
+              <div className="anim-text">
+                <span className="anim-next">À suivre{coming.title ? ` · ${coming.title}` : ''}</span>
+                {coming.list.length === 1 ? <b>{comingAnim.name}</b> : coming.list.map((a, i) => (
+                  <span key={i} className={a === comingAnim ? 'on' : ''}>{a.name}</span>
+                ))}
               </div>
             </div>
           ) : showExercises ? (

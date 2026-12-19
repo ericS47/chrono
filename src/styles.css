@@ -950,3 +950,5 @@ button.row-link { width: 100%; background: none; border: none; color: inherit; f
 .stats.stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .stats.stats-4 .stat { padding: 10px; }
 .stats.stats-4 .stat b { font-size: 20px; }
+.zoom-anim { flex-direction: column; align-items: center; gap: 6px; }
+.zoom-anim-cap { font-size: 15px; font-weight: 800; text-align: center; max-width: 86vw; overflow-wrap: anywhere; }

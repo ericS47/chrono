@@ -29,3 +29,35 @@ export function phaseAnims(ph: Phase | undefined, block: Block | undefined): Pha
   }
   return out;
 }
+
+export interface UpcomingAnims {
+  /** Nom du bloc de travail à venir, s'il en a un. */
+  title?: string;
+  list: PhaseAnim[];
+}
+
+/**
+ * Pendant un repos ou la préparation : exercices animés du bloc qui suit (passage suivant du
+ * bloc de travail, répétition suivante de la série, sinon les efforts qui s'enchaînent jusqu'au
+ * prochain repos). Rien pendant un effort.
+ */
+export function upcomingAnims(phases: Phase[], index: number, blocks: (Block | undefined)[]): UpcomingAnims | null {
+  const cur = phases[index];
+  if (!cur || cur.kind === 'work') return null;
+  let j = index + 1;
+  while (j < phases.length && phases[j].kind !== 'work') j++;
+  const first = phases[j];
+  if (!first) return null;
+  const same = (p: Phase) =>
+    p.blockIndex === first.blockIndex && (
+      first.groupId ? p.groupId === first.groupId && p.round === first.round
+      : first.seriesId ? p.seriesId === first.seriesId && p.set === first.set
+      : p.kind === 'work');
+  const out: PhaseAnim[] = [];
+  for (let k = j; k < phases.length && same(phases[k]); k++) {
+    for (const a of phaseAnims(phases[k], blocks[phases[k].blockIndex])) {
+      if (!out.some((o) => o.id === a.id && o.name === a.name)) out.push(a);
+    }
+  }
+  return out.length ? { title: first.groupId ? first.detail : undefined, list: out.slice(0, 8) } : null;
+}
