@@ -416,7 +416,7 @@ export function TimerScreen() {
           ) : anim ? (
             <div className="glass anim-card" data-testid="anim-card">
               <ExerciseFigure exercise={anim.id} avatar={settings.anim.avatar} playing={running} />
-              <div className="anim-text">
+              <div className={`anim-text${showExercises ? '' : ' split'}`}>
                 {showExercises ? block.exercises.filter((e) => e.name.trim()).map((e, i) => {
                   const name = [e.reps, e.name].filter(Boolean).join(' ');
                   return <span key={i} className={name === anim.name ? 'on' : ''}>{name}{e.load ? ` · ${e.load}` : ''}</span>;

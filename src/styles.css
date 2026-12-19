@@ -496,6 +496,9 @@ input[type='range'] { width: 46%; accent-color: var(--accent); }
 .anim-text span { opacity: 0.7; }
 .anim-text span.on { opacity: 1; font-weight: 800; }
 .anim-text .anim-next { font-size: 13px; }
+/* Exercice en cours en haut, « Ensuite » en bas, en gras. */
+.anim-text.split { align-self: stretch; justify-content: space-between; padding-block: 14px; }
+.anim-text.split .anim-next { font-size: 17px; font-weight: 800; opacity: 1; }
 @media not ((orientation: landscape) and (max-height: 600px)) {
   .timer.has-anim .ring { width: min(70vw, 36vh, 300px); }
   .timer.has-anim .ring-time { font-size: clamp(56px, 22vw, 104px); }
