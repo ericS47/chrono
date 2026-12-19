@@ -143,7 +143,22 @@ function AddStepSheet({ phases, index, onClose }: { phases: Phase[]; index: numb
   );
 }
 
+/** Téléphone tenu en portrait (le paysage garde sa mise en page). */
+function usePortrait(): boolean {
+  const q = '(orientation: portrait)';
+  const [v, setV] = useState(() => window.matchMedia?.(q).matches ?? true);
+  useEffect(() => {
+    const mq = window.matchMedia?.(q);
+    if (!mq) return;
+    const fn = () => setV(mq.matches);
+    mq.addEventListener('change', fn);
+    return () => mq.removeEventListener('change', fn);
+  }, []);
+  return v;
+}
+
 export function TimerScreen() {
+  const portrait = usePortrait();
   const session = S.useSession();
   const settings = useSettings();
   const running = session?.run.status === 'running';
@@ -254,12 +269,23 @@ export function TimerScreen() {
           {zoomCount && <span className="zoom-count num" data-testid="zoom-count">{zoomCount}</span>}
         </div>
         <span className="zoom-phase">{run.status === 'paused' ? 'EN PAUSE' : phaseWord(ph)}</span>
-        <span className={`zoom-time num ${big.long ? 'long' : ''}`} data-testid="zoom-value">{big.text}</span>
+        {coming && portrait ? (
+          // Repos, en portrait : le temps à gauche, les exercices à venir à droite, un par ligne.
+          <div className="zoom-split">
+            <span className={`zoom-time num ${big.text.length > 5 ? 'xl' : big.text.length > 2 ? 'long' : ''}`} data-testid="zoom-value">{big.text}</span>
+            <div className="zoom-coming" data-testid="zoom-coming">
+              <span>À suivre{coming.title ? ` · ${coming.title}` : ''}</span>
+              {coming.names.map((n, i) => <b key={i}>{n}</b>)}
+            </div>
+          </div>
+        ) : (
+          <span className={`zoom-time num ${big.long ? 'long' : ''}`} data-testid="zoom-value">{big.text}</span>
+        )}
         <div className="zoom-info">
           {ph.roundCounter
             ? <b>{rounds} tour{rounds > 1 ? 's' : ''}</b>
             : zoomRound && <b>{zoomRound}</b>}
-          {reps && <span>{reps}</span>}
+          {reps && !(coming && portrait) && <span>{reps}</span>}
         </div>
         {/* Raccourcis : sans quitter l'affichage agrandi. */}
         {shown && (
@@ -267,8 +293,8 @@ export function TimerScreen() {
             <ExerciseFigure exercise={shown.id} avatar={settings.anim.avatar} playing={running} />
           </div>
         )}
-        {coming && (
-          <div className="zoom-coming" data-testid="zoom-coming">
+        {coming && !portrait && (
+          <div className="zoom-coming-line" data-testid="zoom-coming">
             <span>À suivre{coming.title ? ` · ${coming.title}` : ''}</span>
             <b>{coming.names.join(' · ')}</b>
           </div>

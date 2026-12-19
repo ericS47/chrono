@@ -689,6 +689,9 @@ test('animation des exercices : active par défaut, affichée pendant l’effort
   await expect(page.getByTestId('coming-card').getByRole('img')).toHaveCount(0);
   await page.getByRole('button', { name: 'Agrandir le chrono' }).click();
   await expect(page.getByTestId('zoom-coming')).toContainText('Pompes');
+  // Portrait : le temps à gauche, les exercices à droite, plus de texte sous le temps.
+  await expect(page.locator('.zoom-split')).toBeVisible();
+  await expect(page.locator('.zoom-info')).not.toContainText('Ensuite');
   await expect(page.getByTestId('zoom-anim')).toHaveCount(0);
   await page.getByTestId('zoom-value').click();
   await page.getByRole('button', { name: /Reprendre l’effort/ }).click();

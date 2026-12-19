@@ -950,9 +950,16 @@ button.row-link { width: 100%; background: none; border: none; color: inherit; f
 .stats.stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .stats.stats-4 .stat { padding: 10px; }
 .stats.stats-4 .stat b { font-size: 20px; }
-.zoom-coming { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; max-width: 86vw; margin: 0 auto; pointer-events: none; }
+.zoom-coming-line { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; max-width: 86vw; margin: 0 auto; pointer-events: none; }
+.zoom-coming-line span { font-size: 14px; font-weight: 700; opacity: 0.7; }
+.zoom-coming-line b { font-size: 20px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.zoom-split { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; }
+.zoom-split .zoom-time { flex: none; font-size: min(40vw, 30vh); text-align: left; }
+.zoom-split .zoom-time.long { font-size: min(21vw, 24vh); }
+.zoom-split .zoom-time.xl { font-size: min(15vw, 20vh); }
+.zoom-coming { flex: 1 1 0; min-width: 38%; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left; pointer-events: none; }
 .zoom-coming span { font-size: 14px; font-weight: 700; opacity: 0.7; }
-.zoom-coming b { font-size: 20px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.zoom-coming b { font-size: clamp(18px, 5.6vw, 30px); font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
 .coming-card { display: flex; flex-direction: column; gap: 6px; }
 .coming-card .coming-title { font-size: 13px; font-weight: 700; opacity: 0.7; }
 .coming-card b { font-size: 18px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
