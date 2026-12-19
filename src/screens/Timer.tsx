@@ -256,7 +256,7 @@ export function TimerScreen() {
     const total = phases.reduce((t, p) => t + (p.duration ?? 0), 0);
     const done = total > 0 ? Math.min(1, 1 - totalLeft / total) : 0;
     const nextText = nextPh
-      ? `Ensuite : ${nextPh.kind === 'rest' ? 'Repos' : nextPh.label}${nextPh.duration ? ` ${fmtShort(nextPh.duration)}` : ''}`
+      ? `Ensuite : ${nextPh.kind === 'rest' ? 'Repos' : nextPh.label}`
       : 'Dernière phase';
     return (
       <div className={`timer zoom ${cls}${shown ? ' has-anim' : ''}`} role="button" tabIndex={0} aria-label="Quitter l’affichage agrandi" onClick={() => setZoom(false)}>
@@ -423,7 +423,7 @@ export function TimerScreen() {
                 }) : (
                   <>
                     <b>{anim.name}</b>
-                    {nextPh && <span className="anim-next">Ensuite : {nextPh.kind === 'rest' ? 'Repos' : nextPh.label}{nextPh.duration ? ` ${fmtShort(nextPh.duration)}` : ''}</span>}
+                    {nextPh && <span className="anim-next">Ensuite : {nextPh.kind === 'rest' ? 'Repos' : nextPh.label}</span>}
                   </>
                 )}
               </div>
