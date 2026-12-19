@@ -30,18 +30,23 @@ export function phaseAnims(ph: Phase | undefined, block: Block | undefined): Pha
   return out;
 }
 
-export interface UpcomingAnims {
+export interface UpcomingExercises {
   /** Nom du bloc de travail à venir, s'il en a un. */
   title?: string;
-  list: PhaseAnim[];
+  /** Noms des exercices, dans l'ordre, sans doublon. */
+  names: string[];
 }
 
+/** Libellés de phase qui ne nomment pas un exercice. */
+const GENERIC = new Set(['Effort', 'AMRAP', 'For Time', 'EMOM', 'Tabata', 'Chrono', 'Minuteur', 'Travail', 'Course']);
+const isGeneric = (label: string) => GENERIC.has(label) || /^Minute \d+$/.test(label);
+
 /**
- * Pendant un repos ou la préparation : exercices animés du bloc qui suit (passage suivant du
+ * Pendant un repos ou la préparation : noms des exercices du bloc qui suit (passage suivant du
  * bloc de travail, répétition suivante de la série, sinon les efforts qui s'enchaînent jusqu'au
  * prochain repos). Rien pendant un effort.
  */
-export function upcomingAnims(phases: Phase[], index: number, blocks: (Block | undefined)[]): UpcomingAnims | null {
+export function upcomingExercises(phases: Phase[], index: number, blocks: (Block | undefined)[]): UpcomingExercises | null {
   const cur = phases[index];
   if (!cur || cur.kind === 'work') return null;
   let j = index + 1;
@@ -53,11 +58,16 @@ export function upcomingAnims(phases: Phase[], index: number, blocks: (Block | u
       first.groupId ? p.groupId === first.groupId && p.round === first.round
       : first.seriesId ? p.seriesId === first.seriesId && p.set === first.set
       : p.kind === 'work');
-  const out: PhaseAnim[] = [];
+  const names: string[] = [];
+  const add = (n: string) => { if (n && !names.includes(n)) names.push(n); };
   for (let k = j; k < phases.length && same(phases[k]); k++) {
-    for (const a of phaseAnims(phases[k], blocks[phases[k].blockIndex])) {
-      if (!out.some((o) => o.id === a.id && o.name === a.name)) out.push(a);
+    const p = phases[k];
+    if (p.kind !== 'work') continue;
+    if (!isGeneric(p.label)) add(p.label);
+    else {
+      const ex = (blocks[p.blockIndex]?.exercises ?? []).filter((e) => e.name.trim());
+      if (ex.length) ex.forEach((e) => add([e.reps, e.name.trim()].filter(Boolean).join(' ')));
     }
   }
-  return out.length ? { title: first.groupId ? first.detail : undefined, list: out.slice(0, 8) } : null;
+  return names.length ? { title: first.groupId ? first.detail : undefined, names: names.slice(0, 8) } : null;
 }

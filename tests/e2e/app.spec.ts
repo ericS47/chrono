@@ -686,8 +686,10 @@ test('animation des exercices : active par défaut, affichée pendant l’effort
   // Au repos : l'exercice qui suit, animé.
   await expect(page.getByTestId('coming-card')).toContainText('À suivre');
   await expect(page.getByTestId('coming-card')).toContainText('Pompes');
+  await expect(page.getByTestId('coming-card').getByRole('img')).toHaveCount(0);
   await page.getByRole('button', { name: 'Agrandir le chrono' }).click();
-  await expect(page.getByTestId('zoom-coming')).toHaveText('À suivre : Pompes');
+  await expect(page.getByTestId('zoom-coming')).toContainText('Pompes');
+  await expect(page.getByTestId('zoom-anim')).toHaveCount(0);
   await page.getByTestId('zoom-value').click();
   await page.getByRole('button', { name: /Reprendre l’effort/ }).click();
   await expect(page.getByTestId('anim-card')).toContainText('Pompes');

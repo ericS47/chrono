@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_AVATAR, normalizeAnim, type Avatar } from './avatar';
 import { EXERCISES, frameAt, GROUND, matchExercise, place, VIEW_W } from './exercises';
 import { dims, lowest, solve } from './pose';
-import { phaseAnims, upcomingAnims } from './phase';
+import { phaseAnims, upcomingExercises } from './phase';
 import { buildPhases } from '../engine/phases';
 import { defaultBlock } from '../data/defaults';
 import type { TimelineItem, TimelineStep } from '../data/types';
@@ -275,11 +275,11 @@ describe('exercice choisi dans le créateur', () => {
   });
 });
 
-describe('exercices du bloc suivant, pendant le repos', () => {
+describe('noms des exercices du bloc suivant, pendant le repos', () => {
   const e = (id: string, note: string, d = 30): TimelineStep => ({ id, type: 'effort', duration: d, note });
   const r = (id: string, d = 20): TimelineStep => ({ id, type: 'rest', duration: d });
   const custom = (timeline: TimelineItem[]) => ({ ...defaultBlock('custom'), params: { timeline } });
-  const names = (u: ReturnType<typeof upcomingAnims>) => u?.list.map((a) => a.name);
+  const names = (u: ReturnType<typeof upcomingExercises>) => u?.names;
 
   it('repos entre deux blocs de travail : tous les exercices du bloc suivant, avec son nom', () => {
     const b = custom([
@@ -289,28 +289,28 @@ describe('exercices du bloc suivant, pendant le repos', () => {
     ]);
     const ph = buildPhases({ blocks: [b] }, 10);
     const rest = ph.findIndex((p) => p.kind === 'rest' && p.duration === 60);
-    const u = upcomingAnims(ph, rest, [b]);
+    const u = upcomingExercises(ph, rest, [b]);
     expect(u?.title).toBe('Jambes');
     expect(names(u)).toEqual(['Squats', 'Fentes']);
     // Préparation : le premier bloc.
-    expect(names(upcomingAnims(ph, 0, [b]))).toEqual(['Pompes']);
+    expect(names(upcomingExercises(ph, 0, [b]))).toEqual(['Pompes']);
     // Pendant un effort : rien.
-    expect(upcomingAnims(ph, 1, [b])).toBeNull();
+    expect(upcomingExercises(ph, 1, [b])).toBeNull();
   });
 
   it('repos dans une série : la répétition suivante', () => {
     const b = custom([{ id: 's', type: 'series', reps: 2, between: 0, children: [e('a', 'Burpees'), e('b', 'Pompes'), r('x')] }, e('z', 'Gainage')]);
     const ph = buildPhases({ blocks: [b] }, 0);
     const rest = ph.findIndex((p) => p.kind === 'rest');
-    expect(names(upcomingAnims(ph, rest, [b]))).toEqual(['Burpees', 'Pompes']);
+    expect(names(upcomingExercises(ph, rest, [b]))).toEqual(['Burpees', 'Pompes']);
   });
 
   it('autres modes : l’effort suivant, ou les exercices du bloc suivant', () => {
     const tab = { ...defaultBlock('tabata'), exercises: [] } as Block;
     const ph = buildPhases({ blocks: [{ ...tab, params: { work: 20, rest: 10, rounds: 2 }, exercises: [{ name: 'Burpees' }] }] }, 10);
-    expect(names(upcomingAnims(ph, 0, [{ ...tab, exercises: [{ name: 'Burpees' }] }]))?.length).toBeGreaterThan(0);
-    // Rien de reconnu : rien à montrer.
+    expect(names(upcomingExercises(ph, 0, [{ ...tab, exercises: [{ name: 'Burpees' }] }]))).toEqual(['Burpees']);
+    // Effort sans nom : rien à montrer.
     const plain = buildPhases({ blocks: [{ ...tab, params: { work: 20, rest: 10, rounds: 2 } }] }, 10);
-    expect(upcomingAnims(plain, 0, [tab])).toBeNull();
+    expect(upcomingExercises(plain, 0, [tab])).toBeNull();
   });
 });

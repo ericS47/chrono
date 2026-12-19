@@ -950,5 +950,9 @@ button.row-link { width: 100%; background: none; border: none; color: inherit; f
 .stats.stats-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .stats.stats-4 .stat { padding: 10px; }
 .stats.stats-4 .stat b { font-size: 20px; }
-.zoom-anim { flex-direction: column; align-items: center; gap: 6px; }
-.zoom-anim-cap { font-size: 15px; font-weight: 800; text-align: center; max-width: 86vw; overflow-wrap: anywhere; }
+.zoom-coming { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; max-width: 86vw; margin: 0 auto; pointer-events: none; }
+.zoom-coming span { font-size: 14px; font-weight: 700; opacity: 0.7; }
+.zoom-coming b { font-size: 20px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.coming-card { display: flex; flex-direction: column; gap: 6px; }
+.coming-card .coming-title { font-size: 13px; font-weight: 700; opacity: 0.7; }
+.coming-card b { font-size: 18px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }

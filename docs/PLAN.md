@@ -83,7 +83,7 @@ Chaque bloc est converti en une liste plate de phases (`src/engine/phases.ts`), 
 
 ## Animation des exercices
 
-Pendant l’effort, un avatar animé montre l’exercice à côté du chrono ; il se fige en pause. Pendant un repos (et la préparation), il montre à la place les exercices du bloc qui suit, 4 s chacun, avec « À suivre » (et le nom du bloc de travail) : passage suivant du bloc de travail, répétition suivante de la série, sinon les efforts qui s’enchaînent jusqu’au prochain repos (`upcomingAnims`, `src/anim/phase.ts`). Activée par défaut ; elle se coupe dans Réglages › Animation des exercices.
+Pendant l’effort, un avatar animé montre l’exercice à côté du chrono ; il se fige en pause. Pendant un repos (et la préparation), l’animation activée, une carte « À suivre » (avec le nom du bloc de travail) donne seulement les noms des exercices du bloc qui suit, sans avatar : passage suivant du bloc de travail, répétition suivante de la série, sinon les efforts qui s’enchaînent jusqu’au prochain repos (`upcomingExercises`, `src/anim/phase.ts`). Activée par défaut ; elle se coupe dans Réglages › Animation des exercices.
 
 - L’avatar est **dessiné par l’app** (SVG, `src/anim/`), pas un GIF : style « flat design » sans contour, réglable (sexe, carnation, morphologie, âge, taille, cheveux, tenue), 100 % local.
 - 321 exercices : 82 écrits à la main (`src/anim/exercises.ts`) et 239 variantes générées (`src/anim/variants.ts`, identifiants stables « base-c », « base-db », « base-db-c »…). La liste complète est dans ces deux fichiers, pas ici.
