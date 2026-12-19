@@ -363,7 +363,8 @@ export function TimerScreen() {
               <>
                 <span className="ring-phase">{phaseWord(ph)}</span>
                 <span className={`ring-time num ${big.long ? 'long' : ''}`} data-testid="timer-value">{big.text}</span>
-                <span className="ring-sub">{sub}</span>
+                {/* Déjà écrit dans la carte en dessous (exercice animé, ou « À suivre » au repos) : pas de doublon. */}
+                {!((anim && sub === anim.name) || (coming && ph.kind !== 'work')) && <span className="ring-sub">{sub}</span>}
                 {sub2 && <span className="ring-sub" style={{ fontWeight: 600 }}>{sub2}</span>}
               </>
             )}

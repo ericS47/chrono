@@ -502,7 +502,9 @@ test('créateur : blocs, série, durée totale, enregistrement et lancement', as
   await page.getByRole('button', { name: 'Démarrer' }).click();
   await page.clock.runFor(10_500);
   await expect(page.locator('.ring-phase')).toHaveText('EFFORT');
-  await expect(page.locator('.ring-sub').first()).toContainText('Burpees');
+  // Le nom est dans la carte de l'animation, plus en doublon sous le chrono.
+  await expect(page.getByTestId('anim-card')).toContainText('Burpees');
+  await expect(page.locator('.ring-sub', { hasText: 'Burpees' })).toHaveCount(0);
   await expect(page.locator('.timer-stats')).toContainText('1 / 4');
   // La séance est enregistrée et se rouvre dans le créateur.
   await page.goto('./#/seances');
@@ -686,6 +688,7 @@ test('animation des exercices : active par défaut, affichée pendant l’effort
   // Au repos : l'exercice qui suit, animé.
   await expect(page.getByTestId('coming-card')).toContainText('À suivre');
   await expect(page.getByTestId('coming-card')).toContainText('Pompes');
+  await expect(page.locator('.ring-sub', { hasText: 'Ensuite' })).toHaveCount(0);
   await expect(page.getByTestId('coming-card').getByRole('img')).toHaveCount(0);
   await page.getByRole('button', { name: 'Agrandir le chrono' }).click();
   await expect(page.getByTestId('zoom-coming')).toContainText('Pompes');
