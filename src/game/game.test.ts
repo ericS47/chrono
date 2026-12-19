@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   abandon, applyCard, BOARD, CARDIO_SQUARES, cardioRent, decide, DEFAULT_CARDIO, done, EXERCISE_SQUARES, GYM,
-  newGame, ownedBy, randomExercises, ranking, roll, roundUp, RULES, type GameConfig, type GameState,
+  newGame, ownedBy, randomExercises, ranking, roll, roundUp, RULES, seenGym, type GameConfig, type GameState,
 } from './game';
 
 const rng = () => 0.42;
@@ -84,6 +84,11 @@ describe('salle de sport', () => {
     s = { ...s, players: s.players.map((p, i) => (i === 0 ? { ...p, sixes: 2 } : p)) };
     s = roll(s, 6);
     expect(s.players[0]).toMatchObject({ pos: GYM, inGym: true });
+    // La carte de la salle de sport s'affiche, puis joueur suivant (pas de relance sur ce 6).
+    expect(s.pending).toEqual({ kind: 'gym', reason: 'Trois 6 de suite !' });
+    expect(s.current).toBe(0);
+    s = seenGym(s);
+    expect(s.pending.kind).toBe('roll');
     expect(s.current).toBe(1);
   });
   it('en salle de sport, on fait aussi les exercices des autres ; on sort sur un 6 ou après 3 tours', () => {
@@ -106,6 +111,18 @@ describe('salle de sport', () => {
   it('case « Direction la salle de sport »', () => {
     const s = roll(at(start(), 26), 4);
     expect(s.players[0]).toMatchObject({ pos: GYM, inGym: true });
+    expect(s.pending.kind).toBe('gym');
+    expect(seenGym(s)).toMatchObject({ current: 1, pending: { kind: 'roll' } });
+  });
+  it('carte Défi salle de sport : pas de seconde carte, joueur suivant', () => {
+    const s0 = start();
+    const s = applyCard({ ...s0, pending: { kind: 'card', deck: 'defi', card: { id: 'd-gym', text: '', effect: { kind: 'gym' } } } });
+    expect(s.players[0]).toMatchObject({ pos: GYM, inGym: true });
+    expect(s).toMatchObject({ current: 1, pending: { kind: 'roll' } });
+  });
+  it('seenGym ne fait rien hors de la carte salle de sport', () => {
+    const s = start();
+    expect(seenGym(s)).toBe(s);
   });
 });
 

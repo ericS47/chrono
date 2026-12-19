@@ -7,7 +7,7 @@ import { EXERCISES, EXERCISE_BY_ID, equipmentOf, isExerciseId, positionOf, type 
 import { ExerciseFigure, FigureFrame } from '../anim/Figure';
 import {
   abandon, applyCard, BOARD, decide, DEFAULT_CARDIO, done, EXERCISE_SQUARES, GROUP_COLORS, newGame, ownedBy,
-  playerById, randomExercises, ranking, roll, RULES, type GameConfig, type GameState, type Task,
+  playerById, randomExercises, ranking, roll, RULES, seenGym, type GameConfig, type GameState, type Task,
 } from '../game/game';
 import { GameStage } from '../ui/GameStage';
 import { Segmented, Sheet, Stepper, TopBar } from '../ui/kit';
@@ -230,6 +230,11 @@ function Choice({ label, tasks, secondary, onClick }: { label: string; tasks: Ta
   );
 }
 
+/** Carte illustrée « Aller en salle de sport ». */
+function GymCard() {
+  return <img className="pp-card-img" src={carteSalle} alt="Aller en salle de sport : vous ferez tous les exercices de vos camarades." />;
+}
+
 function Play({ state: s, setState, onQuit }: { state: GameState; setState: (s: GameState | null) => void; onQuit: () => void }) {
   const settings = useSettings();
   const [rolling, setRolling] = useState<number | null>(null);
@@ -286,6 +291,15 @@ function Play({ state: s, setState, onQuit }: { state: GameState; setState: (s: 
         <button className="btn block" onClick={onQuit}>Nouvelle partie</button>
       </div>
     );
+  } else if (pend.kind === 'gym') {
+    panel = (
+      <div className="pp-panel">
+        <span className="pp-turn"><span className="pp-dot" style={{ background: p.color }} /> {p.name}</span>
+        <span className="pp-who">{pend.reason}</span>
+        <GymCard />
+        <button className="btn small block" onClick={() => setState(seenGym(s))}>OK</button>
+      </div>
+    );
   } else if (pend.kind === 'roll') {
     panel = (
       <div className="pp-panel">
@@ -322,7 +336,7 @@ function Play({ state: s, setState, onQuit }: { state: GameState; setState: (s: 
       <div className="pp-panel">
         <b className="pp-title">{pend.deck === 'defi' ? 'Défi' : 'Culture AP'}</b>
         {card.effect.kind === 'gym'
-          ? <img className="pp-card-img" src={carteSalle} alt="Aller en salle de sport : vous ferez tous les exercices de vos camarades." />
+          ? <GymCard />
           : <p className="pp-card">{card.text}</p>}
         {card.effect.kind === 'question' ? (
           showAnswer ? (

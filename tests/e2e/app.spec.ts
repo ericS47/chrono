@@ -588,6 +588,25 @@ test('Pulse Poly : la carte « Direction la salle de sport » s’affiche en ill
   await expect(page.getByRole('button', { name: 'Lancer le dé' })).toBeVisible();
 });
 
+test('Pulse Poly : case « Direction la salle de sport », la carte s’affiche avant le joueur suivant', async ({ page }) => {
+  // Dé toujours sur 4 : de la case 26 à la case 30, « Direction la salle de sport ».
+  await page.addInitScript(() => { Math.random = () => 0.5; });
+  await page.goto('./#/jeu/pulse-party');
+  await page.getByRole('button', { name: 'Commencer la partie' }).click();
+  await expect(page.getByRole('button', { name: 'Lancer le dé' })).toBeVisible();
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('pulse.game')!);
+    s.players[0].pos = 26;
+    localStorage.setItem('pulse.game', JSON.stringify(s));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Lancer le dé' }).click();
+  await expect(page.getByRole('img', { name: /Aller en salle de sport/ })).toBeVisible();
+  await expect(page.getByText('Case « Direction la salle de sport »')).toBeVisible();
+  await page.getByRole('button', { name: 'OK' }).click();
+  await expect(page.locator('.pp-turn')).toContainText('Joueur 2');
+});
+
 test('annonces enregistrées : la voix du téléphone (qui coupe la musique) n’est plus utilisée', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { __speak: number; __clips: number };

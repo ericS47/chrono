@@ -98,6 +98,8 @@ export type Pending =
   | { kind: 'buy'; square: number; cost: Task[]; pass: Task[] }
   | { kind: 'tasks'; title: string; tasks: Task[]; who: string[] }
   | { kind: 'card'; deck: 'defi' | 'culture'; card: Card }
+  /** Envoyé en salle de sport (trois 6, case « Direction… ») : la carte s'affiche avant la suite. */
+  | { kind: 'gym'; reason: string }
   | { kind: 'over' };
 
 export interface Card {
@@ -244,7 +246,7 @@ export function roll(s: GameState, die: number): GameState {
     st = say(patchPlayer(st, p.id, { inGym: false, gymTurns: 0 }), `${p.name} sort de la salle de sport.`);
   } else {
     const sixes = die === 6 ? p.sixes + 1 : 0;
-    if (sixes >= 3) return endTurn(sendToGym(st, p.id));
+    if (sixes >= 3) return { ...sendToGym(st, p.id), pending: { kind: 'gym', reason: 'Trois 6 de suite !' } };
     st = patchPlayer(st, p.id, { sixes });
   }
   return moveBy(st, p.id, die);
@@ -306,7 +308,7 @@ function land(s: GameState, id: string): GameState {
     case 'culture':
       return draw(s, sq.kind);
     case 'togym':
-      return endTurn(sendToGym(s, id));
+      return { ...sendToGym(s, id), pending: { kind: 'gym', reason: 'Case « Direction la salle de sport »' } };
     default:
       return endTurn(s);
   }
@@ -328,6 +330,11 @@ export function decide(s: GameState, buy: boolean): GameState {
   let st = s;
   if (buy) st = say({ ...st, owner: { ...st.owner, [square]: p.id } }, `${p.name} achète la case.`);
   return { ...st, pending: { kind: 'tasks', title: buy ? 'Achat' : 'Passage', tasks: buy ? cost : pass, who: withGym(st, p.id) } };
+}
+
+/** Carte de la salle de sport vue : joueur suivant. */
+export function seenGym(s: GameState): GameState {
+  return s.pending.kind === 'gym' ? endTurn(s) : s;
 }
 
 /** Les répétitions demandées ont été faites. */
