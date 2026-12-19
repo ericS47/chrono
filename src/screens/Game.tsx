@@ -11,6 +11,7 @@ import {
 } from '../game/game';
 import { GameStage } from '../ui/GameStage';
 import { Segmented, Sheet, Stepper, TopBar } from '../ui/kit';
+import carteSalle from '../assets/carte-salle-de-sport.webp';
 
 const SAVE_KEY = 'pulse.game';
 
@@ -320,7 +321,9 @@ function Play({ state: s, setState, onQuit }: { state: GameState; setState: (s: 
     panel = (
       <div className="pp-panel">
         <b className="pp-title">{pend.deck === 'defi' ? 'Défi' : 'Culture AP'}</b>
-        <p className="pp-card">{card.text}</p>
+        {card.effect.kind === 'gym'
+          ? <img className="pp-card-img" src={carteSalle} alt="Aller en salle de sport : vous ferez tous les exercices de vos camarades." />
+          : <p className="pp-card">{card.text}</p>}
         {card.effect.kind === 'question' ? (
           showAnswer ? (
             <>

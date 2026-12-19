@@ -702,6 +702,7 @@ button.row-link { width: 100%; background: none; border: none; color: inherit; f
 .pp-tasks li.on { opacity: 1; }
 .pp-tasks b { font-size: 16px; font-weight: 800; }
 .pp-card { margin: 0; font-size: 14px; font-weight: 600; }
+.pp-card-img { width: 100%; max-width: 320px; height: auto; border-radius: 8px; box-shadow: 0 4px 12px rgba(20, 24, 58, 0.14); }
 .pp-answer { margin: 0; font-size: 14px; font-weight: 800; color: var(--success, #2E7A5E); }
 .pp-row { display: flex; gap: 6px; }
 .pp-rank { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; width: 100%; }

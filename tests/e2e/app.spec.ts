@@ -570,6 +570,24 @@ test('Pulse Poly : sur une carte cardio libre, les 3 exercices sont détaillés'
   await expect(page.getByRole('button', { name: /^Passer : 30 rép\. 15 Tipping · 10 Jumping jack · 5 Burpee/ })).toBeVisible();
 });
 
+test('Pulse Poly : la carte « Direction la salle de sport » s’affiche en illustration', async ({ page }) => {
+  await page.goto('./#/jeu/pulse-party');
+  await page.getByRole('button', { name: 'Commencer la partie' }).click();
+  await expect(page.getByRole('button', { name: 'Lancer le dé' })).toBeVisible();
+  // Partie sauvegardée : on la reprend avec la carte Défi de la salle de sport à l'écran.
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('pulse.game')!);
+    s.pending = { kind: 'card', deck: 'defi', card: { id: 'd-gym', text: 'Direction la salle de sport !', effect: { kind: 'gym' } } };
+    localStorage.setItem('pulse.game', JSON.stringify(s));
+  });
+  await page.reload();
+  const img = page.getByRole('img', { name: /Aller en salle de sport/ });
+  await expect(img).toBeVisible();
+  expect(await img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  await page.getByRole('button', { name: 'OK' }).click();
+  await expect(page.getByRole('button', { name: 'Lancer le dé' })).toBeVisible();
+});
+
 test('annonces enregistrées : la voix du téléphone (qui coupe la musique) n’est plus utilisée', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { __speak: number; __clips: number };
