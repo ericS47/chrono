@@ -607,6 +607,20 @@ test('Pulse Poly : case « Direction la salle de sport », la carte s’affiche 
   await expect(page.locator('.pp-turn')).toContainText('Joueur 2');
 });
 
+test('Pulse Poly : toucher une case de la salle de sport ouvre la carte', async ({ page }) => {
+  await page.goto('./#/jeu/pulse-party');
+  await page.getByRole('button', { name: 'Commencer la partie' }).click();
+  for (const name of ['Salle de sport : voir la carte', 'Direction salle de sport : voir la carte']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Salle de sport' });
+    await expect(sheet.getByRole('img', { name: /Aller en salle de sport/ })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Fermer' }).click();
+    await expect(sheet).toBeHidden();
+  }
+  // La partie continue normalement.
+  await expect(page.getByRole('button', { name: 'Lancer le dé' })).toBeVisible();
+});
+
 test('annonces enregistrées : la voix du téléphone (qui coupe la musique) n’est plus utilisée', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { __speak: number; __clips: number };

@@ -161,7 +161,10 @@ function squareLabel(s: GameState, i: number): string {
   return CORNER[sq.kind];
 }
 
-function Board({ s, children }: { s: GameState; children: React.ReactNode }) {
+/** Cases de la salle de sport : une icône, et un toucher ouvre la carte illustrée. */
+const GYM_KINDS = new Set(['gym', 'togym']);
+
+function Board({ s, onGym, children }: { s: GameState; onGym: () => void; children: React.ReactNode }) {
   return (
     <div className="pp-board">
       {BOARD.map((sq, i) => {
@@ -169,6 +172,7 @@ function Board({ s, children }: { s: GameState; children: React.ReactNode }) {
         const owner = s.owner[i] ? playerById(s, s.owner[i]) : null;
         const here = s.players.filter((p) => !p.out && p.pos === i);
         const corner = i % 10 === 0;
+        const gym = GYM_KINDS.has(sq.kind);
         return (
           <div
             key={i}
@@ -176,7 +180,9 @@ function Board({ s, children }: { s: GameState; children: React.ReactNode }) {
             style={{ gridRow: row, gridColumn: col, borderColor: owner?.color, ...(owner ? { boxShadow: `inset 0 0 0 2px ${owner.color}` } : {}) }}
             title={squareLabel(s, i)}
             data-sq={i}
+            {...(gym ? { role: 'button', tabIndex: 0, 'aria-label': `${squareLabel(s, i)} : voir la carte`, onClick: onGym, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onGym(); } } } : {})}
           >
+            {gym && <span className="pp-sq-icon" aria-hidden="true">🏋️</span>}
             {sq.kind === 'exercise' && <i className="pp-stripe" style={{ background: GROUP_COLORS[sq.group ?? 0] }} />}
             {/* Sur le plateau, le nom court (sans la précision entre parenthèses). */}
             <span className="pp-sq-label">{squareLabel(s, i).replace(/\s*\(.*\)\s*$/, '')}</span>
@@ -239,6 +245,7 @@ function Play({ state: s, setState, onQuit }: { state: GameState; setState: (s: 
   const settings = useSettings();
   const [rolling, setRolling] = useState<number | null>(null);
   const [menu, setMenu] = useState(false);
+  const [gymCard, setGymCard] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
   const [giftTo, setGiftTo] = useState('');
   const timer = useRef<number | null>(null);
@@ -368,7 +375,7 @@ function Play({ state: s, setState, onQuit }: { state: GameState; setState: (s: 
         title={s.config.end.kind === 'laps' ? `Pulse Poly · course en ${s.config.end.laps} tours` : `Pulse Poly · tour ${s.round}${s.config.end.kind === 'turns' ? `/${s.config.end.turns}` : ''}`}
         right={pend.kind !== 'over' ? <button className="link-btn" onClick={() => setMenu(true)}>Menu</button> : undefined}
       />
-      <GameStage ratio={1} board={<Board s={s}>{panel}</Board>}>
+      <GameStage ratio={1} board={<Board s={s} onGym={() => setGymCard(true)}>{panel}</Board>}>
       <div className="pp-players">
         {s.players.map((x) => (
           <div key={x.id} className={`pp-player${x.id === p.id && pend.kind !== 'over' ? ' current' : ''}${x.out ? ' out' : ''}`}>
@@ -380,6 +387,12 @@ function Play({ state: s, setState, onQuit }: { state: GameState; setState: (s: 
       </div>
       {s.log.length > 0 && <p className="hint pp-log">{s.log[0]}</p>}
       </GameStage>
+      {gymCard && (
+        <Sheet title="Salle de sport" onClose={() => setGymCard(false)}>
+          <GymCard />
+          <p className="hint">On en sort sur un 6 ou au bout de {RULES.gymTurns} tours.</p>
+        </Sheet>
+      )}
       {menu && (
         <Sheet title="Menu de la partie" onClose={() => setMenu(false)}>
           <span className="field-label">Abandon d’un joueur</span>
