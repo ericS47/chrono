@@ -966,3 +966,11 @@ button.row-link { width: 100%; background: none; border: none; color: inherit; f
 .coming-card { display: flex; flex-direction: column; gap: 6px; }
 .coming-card .coming-title { font-size: 13px; font-weight: 700; opacity: 0.7; }
 .coming-card b { font-size: 18px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+/* Plein écran : nom de l'exercice et « Ensuite » plus gros (sur deux lignes au besoin). */
+.zoom-info span { font-size: clamp(24px, 8vmin, 60px); font-weight: 800; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.1; text-align: center; }
+.zoom-next { font-size: clamp(17px, 5vmin, 26px); font-weight: 800; opacity: 1; white-space: normal; text-align: right; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.zoom-rest-row > .num { flex: none; white-space: nowrap; }
+@media (orientation: landscape) {
+  .zoom-info span { font-size: clamp(20px, 6.5vmin, 40px); }
+  .zoom-next { font-size: clamp(16px, 4.5vmin, 22px); }
+}
