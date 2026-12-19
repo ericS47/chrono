@@ -685,6 +685,7 @@ button.row-link { width: 100%; background: none; border: none; color: inherit; f
 .pp-sq.corner .pp-sq-label { padding: 0 2px; font-size: clamp(6px, 1.7vw, 9.5px); }
 .pp-sq.gym, .pp-sq.togym { flex-direction: column; cursor: pointer; }
 .pp-sq-icon { font-size: clamp(9px, 3vw, 16px); line-height: 1; }
+.pp-sq-coach { width: 62%; aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: 1.5px solid #14183A; margin-bottom: 1px; }
 .sheet .pp-card-img { display: block; max-width: none; margin: 4px auto 0; }
 .pp-pawns { position: absolute; bottom: 1px; left: 0; right: 0; display: flex; justify-content: center; gap: 1px; flex-wrap: wrap; }
 .pp-pawns b { width: clamp(6px, 2vw, 11px); height: clamp(6px, 2vw, 11px); border-radius: 50%; border: 1.5px solid #FFFFFF; box-shadow: 0 0 0 0.5px #14183A; }

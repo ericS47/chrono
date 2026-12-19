@@ -610,6 +610,11 @@ test('Pulse Poly : case « Direction la salle de sport », la carte s’affiche 
 test('Pulse Poly : toucher une case de la salle de sport ouvre la carte', async ({ page }) => {
   await page.goto('./#/jeu/pulse-party');
   await page.getByRole('button', { name: 'Commencer la partie' }).click();
+  // Photo du coach sur la case « Salle de sport » seulement.
+  const coach = page.locator('.pp-sq.gym img.pp-sq-coach');
+  await expect(coach).toBeVisible();
+  expect(await coach.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+  await expect(page.locator('.pp-sq.togym img')).toHaveCount(0);
   for (const name of ['Salle de sport : voir la carte', 'Direction salle de sport : voir la carte']) {
     await page.getByRole('button', { name, exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Salle de sport' });

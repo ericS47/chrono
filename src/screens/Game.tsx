@@ -12,6 +12,7 @@ import {
 import { GameStage } from '../ui/GameStage';
 import { Segmented, Sheet, Stepper, TopBar } from '../ui/kit';
 import carteSalle from '../assets/carte-salle-de-sport.webp';
+import coach from '../assets/coach.webp';
 
 const SAVE_KEY = 'pulse.game';
 
@@ -182,7 +183,8 @@ function Board({ s, onGym, children }: { s: GameState; onGym: () => void; childr
             data-sq={i}
             {...(gym ? { role: 'button', tabIndex: 0, 'aria-label': `${squareLabel(s, i)} : voir la carte`, onClick: onGym, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onGym(); } } } : {})}
           >
-            {gym && <span className="pp-sq-icon" aria-hidden="true">🏋️</span>}
+            {sq.kind === 'gym' && <img className="pp-sq-coach" src={coach} alt="" />}
+            {sq.kind === 'togym' && <span className="pp-sq-icon" aria-hidden="true">🏋️</span>}
             {sq.kind === 'exercise' && <i className="pp-stripe" style={{ background: GROUP_COLORS[sq.group ?? 0] }} />}
             {/* Sur le plateau, le nom court (sans la précision entre parenthèses). */}
             <span className="pp-sq-label">{squareLabel(s, i).replace(/\s*\(.*\)\s*$/, '')}</span>
