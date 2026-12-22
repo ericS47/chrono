@@ -111,7 +111,7 @@ Seule la partie de Pulse Poly est sauvegardée ; les autres jeux ne reprennent p
 
 ### Pulse Poly
 
-2 à 6 joueurs sur le même téléphone. Plateau original de 40 cases (pas celui d’un jeu existant) : Départ, Salle de sport, Récup, « Direction la salle de sport » ; 22 cases exercice en 8 groupes de couleur ; 4 cartes cardio ; cases Défi et Culture AP.
+2 à 6 joueurs sur le même téléphone. Plateau original de 40 cases (pas celui d’un jeu existant) : Départ, Salle de sport, Récup, « Direction la salle de sport » ; 22 cases exercice en 8 groupes de couleur ; 4 cartes cardio (Fitness Sud, Ouest, Nord, Est, une par côté) ; cases Défi et Culture AP.
 
 - Case exercice libre : la passer = 15 rép., l’acheter = 30 rép. ; ensuite le propriétaire ne fait plus rien chez lui ; les autres y font 20 rép.
 - Carte cardio (de base 15 tipping + 10 jumping jacks + 5 burpees, modifiable) : passer ou acheter = son contenu une fois (prix indiqué). Chez un autre joueur : son contenu majoré de +20 % s’il en a 2, +50 % à 3, +100 % à 4 (arrondi à l’entier supérieur).

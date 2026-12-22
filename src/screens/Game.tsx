@@ -6,13 +6,25 @@ import { useSettings } from '../data/hooks';
 import { EXERCISES, EXERCISE_BY_ID, equipmentOf, isExerciseId, positionOf, type ExerciseId } from '../anim/exercises';
 import { ExerciseFigure, FigureFrame } from '../anim/Figure';
 import {
-  abandon, applyCard, BOARD, decide, DEFAULT_CARDIO, done, EXERCISE_SQUARES, GROUP_COLORS, newGame, ownedBy,
+  abandon, applyCard, BOARD, CARDIO_NAMES, cardioRent, decide, DEFAULT_CARDIO, done, EXERCISE_SQUARES, GROUP_COLORS, newGame, ownedBy,
   playerById, randomExercises, ranking, roll, RULES, seenGym, type GameConfig, type GameState, type Task,
 } from '../game/game';
 import { GameStage } from '../ui/GameStage';
 import { Segmented, Sheet, Stepper, TopBar } from '../ui/kit';
 import carteSalle from '../assets/carte-salle-de-sport.webp';
 import coach from '../assets/coach.webp';
+import fitnessSud from '../assets/fitness-sud.webp';
+import fitnessOuest from '../assets/fitness-ouest.webp';
+import fitnessNord from '../assets/fitness-nord.webp';
+import fitnessEst from '../assets/fitness-est.webp';
+import logoSud from '../assets/fitness-sud-logo.webp';
+import logoOuest from '../assets/fitness-ouest-logo.webp';
+import logoNord from '../assets/fitness-nord-logo.webp';
+import logoEst from '../assets/fitness-est-logo.webp';
+
+/** Cartes cardio (dans l'ordre de CARDIO_NAMES) : bandeau + machine, et la machine seule pour la case. */
+const FITNESS_IMG = [fitnessSud, fitnessOuest, fitnessNord, fitnessEst];
+const FITNESS_LOGO = [logoSud, logoOuest, logoNord, logoEst];
 
 const SAVE_KEY = 'pulse.game';
 
@@ -132,7 +144,7 @@ function Setup({ onStart }: { onStart: (s: GameState) => void }) {
         </div>
         <button className="btn secondary block" onClick={() => setCardio([...cardio, { exId: 'squat', label: 'Squat', reps: 10 }])}>Ajouter un exercice</button>
         <p className="hint" style={{ margin: 0 }}>
-          4 cartes cardio sur le plateau. On l’achète au prix indiqué (ces exercices une fois). Chez un autre joueur, on les fait majorés selon ses cartes cardio : +20 % à 2, +50 % à 3, +100 % à 4 (arrondi au-dessus).
+          4 cartes cardio sur le plateau (Fitness Nord, Sud, Est et Ouest). On l’achète au prix indiqué (ces exercices une fois). Chez un autre joueur, on les fait majorés selon ses cartes cardio : +20 % à 2, +50 % à 3, +100 % à 4 (arrondi au-dessus).
         </p>
       </section>
 
@@ -156,16 +168,24 @@ const CORNER: Record<string, string> = { start: 'Départ', gym: 'Salle de sport'
 function squareLabel(s: GameState, i: number): string {
   const sq = BOARD[i];
   if (sq.kind === 'exercise') return s.config.exercises[i]?.label ?? 'Exercice';
-  if (sq.kind === 'cardio') return `Cardio ${(sq.cardio ?? 0) + 1}`;
+  if (sq.kind === 'cardio') return CARDIO_NAMES[sq.cardio ?? 0];
   if (sq.kind === 'defi') return 'Défi';
   if (sq.kind === 'culture') return 'Culture AP';
   return CORNER[sq.kind];
 }
 
-/** Cases de la salle de sport : une icône, et un toucher ouvre la carte illustrée. */
-const GYM_KINDS = new Set(['gym', 'togym']);
+/** Carte à afficher en grand : la salle de sport, ou une carte cardio (son numéro). */
+type Zoom = 'gym' | number;
 
-function Board({ s, onGym, children }: { s: GameState; onGym: () => void; children: React.ReactNode }) {
+/** Cases illustrées : un toucher ouvre leur carte (salle de sport, cartes cardio). */
+function zoomOf(i: number): Zoom | null {
+  const sq = BOARD[i];
+  if (sq.kind === 'gym' || sq.kind === 'togym') return 'gym';
+  if (sq.kind === 'cardio') return sq.cardio ?? 0;
+  return null;
+}
+
+function Board({ s, onZoom, children }: { s: GameState; onZoom: (z: Zoom) => void; children: React.ReactNode }) {
   return (
     <div className="pp-board">
       {BOARD.map((sq, i) => {
@@ -173,19 +193,21 @@ function Board({ s, onGym, children }: { s: GameState; onGym: () => void; childr
         const owner = s.owner[i] ? playerById(s, s.owner[i]) : null;
         const here = s.players.filter((p) => !p.out && p.pos === i);
         const corner = i % 10 === 0;
-        const gym = GYM_KINDS.has(sq.kind);
+        const zoom = zoomOf(i);
+        const open = () => { if (zoom !== null) onZoom(zoom); };
         return (
           <div
             key={i}
-            className={`pp-sq ${sq.kind}${corner ? ' corner' : ''}`}
+            className={`pp-sq ${sq.kind}${corner ? ' corner' : ''}${(i > 10 && i < 20) || i > 30 ? ' side' : ''}`}
             style={{ gridRow: row, gridColumn: col, borderColor: owner?.color, ...(owner ? { boxShadow: `inset 0 0 0 2px ${owner.color}` } : {}) }}
             title={squareLabel(s, i)}
             data-sq={i}
-            {...(gym ? { role: 'button', tabIndex: 0, 'aria-label': `${squareLabel(s, i)} : voir la carte`, onClick: onGym, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onGym(); } } } : {})}
+            {...(zoom !== null ? { role: 'button', tabIndex: 0, 'aria-label': `${squareLabel(s, i)} : voir la carte`, onClick: open, onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } } } : {})}
           >
             {sq.kind === 'gym' && <img className="pp-sq-coach" src={coach} alt="" />}
             {sq.kind === 'togym' && <span className="pp-sq-icon" aria-hidden="true">🏋️</span>}
             {sq.kind === 'exercise' && <i className="pp-stripe" style={{ background: GROUP_COLORS[sq.group ?? 0] }} />}
+            {sq.kind === 'cardio' && <><i className="pp-stripe fitness" /><img className="pp-sq-logo" src={FITNESS_LOGO[sq.cardio ?? 0]} alt="" /></>}
             {/* Sur le plateau, le nom court (sans la précision entre parenthèses). */}
             <span className="pp-sq-label">{squareLabel(s, i).replace(/\s*\(.*\)\s*$/, '')}</span>
             {here.length > 0 && (
@@ -228,13 +250,33 @@ function Tasks({ tasks }: { tasks: Task[] }) {
 }
 
 /** Choix sur une case libre : le total, et le détail des exercices s'il y en a plusieurs (carte cardio). */
-function Choice({ label, tasks, secondary, onClick }: { label: string; tasks: Task[]; secondary?: boolean; onClick: () => void }) {
+function Choice({ label, tasks, secondary, detail = true, onClick }: { label: string; tasks: Task[]; secondary?: boolean; detail?: boolean; onClick: () => void }) {
   const total = tasks.reduce((t, x) => t + x.reps, 0);
   return (
     <button className={`btn small block pp-choice${secondary ? ' secondary' : ''}`} onClick={onClick}>
       <span>{label} : {total} rép.</span>
-      {tasks.length > 1 && <small>{tasks.map((t) => `${t.reps} ${t.label}`).join(' · ')}</small>}
+      {detail && tasks.length > 1 && <small>{tasks.map((t) => `${t.reps} ${t.label}`).join(' · ')}</small>}
     </button>
+  );
+}
+
+/** Carte cardio : bandeau et machine, puis ce qu'on fait selon le nombre de cartes du propriétaire (calculé). */
+function FitnessCard({ n, cardio, owned }: { n: number; cardio: Task[]; owned?: number }) {
+  return (
+    <figure className="pp-fitness" aria-label={CARDIO_NAMES[n]}>
+      <img src={FITNESS_IMG[n]} alt={CARDIO_NAMES[n]} />
+      <table>
+        <thead><tr><th />{cardio.map((t, k) => <th key={k}>{t.label}</th>)}</tr></thead>
+        <tbody>
+          {[1, 2, 3, 4].map((c) => (
+            <tr key={c} className={c === owned ? 'on' : undefined}>
+              <th>{c} carte{c > 1 ? 's' : ''}</th>
+              {cardioRent(cardio, c).map((t, k) => <td key={k}>{t.reps}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
   );
 }
 
@@ -247,7 +289,7 @@ function Play({ state: s, setState, onQuit }: { state: GameState; setState: (s: 
   const settings = useSettings();
   const [rolling, setRolling] = useState<number | null>(null);
   const [menu, setMenu] = useState(false);
-  const [gymCard, setGymCard] = useState(false);
+  const [zoom, setZoom] = useState<Zoom | null>(null);
   const [showAnswer, setShowAnswer] = useState(false);
   const [giftTo, setGiftTo] = useState('');
   const timer = useRef<number | null>(null);
@@ -317,6 +359,16 @@ function Play({ state: s, setState, onQuit }: { state: GameState; setState: (s: 
         <span className="hint">{p.inGym ? 'Un 6 pour sortir de la salle de sport' : rolling ? 'Le dé roule…' : 'Touchez le dé'}</span>
       </div>
     );
+  } else if (pend.kind === 'buy' && BOARD[pend.square].kind === 'cardio') {
+    // Carte cardio libre : la carte s'affiche avec ses répétitions ; l'acheter = la ligne « 1 carte ».
+    panel = (
+      <div className="pp-panel">
+        <span className="pp-turn"><span className="pp-dot" style={{ background: p.color }} /> {p.name} · {DIE[(s.lastRoll ?? 1) - 1]}</span>
+        <FitnessCard n={BOARD[pend.square].cardio ?? 0} cardio={s.config.cardio} />
+        <Choice label="Acheter" tasks={pend.cost} detail={false} onClick={() => setState(decide(s, true))} />
+        <Choice label="Passer" tasks={pend.pass} detail={false} secondary onClick={() => setState(decide(s, false))} />
+      </div>
+    );
   } else if (pend.kind === 'buy') {
     const label = squareLabel(s, pend.square);
     const exId = s.config.exercises[pend.square]?.exId;
@@ -377,7 +429,7 @@ function Play({ state: s, setState, onQuit }: { state: GameState; setState: (s: 
         title={s.config.end.kind === 'laps' ? `Pulse Poly · course en ${s.config.end.laps} tours` : `Pulse Poly · tour ${s.round}${s.config.end.kind === 'turns' ? `/${s.config.end.turns}` : ''}`}
         right={pend.kind !== 'over' ? <button className="link-btn" onClick={() => setMenu(true)}>Menu</button> : undefined}
       />
-      <GameStage ratio={1} board={<Board s={s} onGym={() => setGymCard(true)}>{panel}</Board>}>
+      <GameStage ratio={1} board={<Board s={s} onZoom={setZoom}>{panel}</Board>}>
       <div className="pp-players">
         {s.players.map((x) => (
           <div key={x.id} className={`pp-player${x.id === p.id && pend.kind !== 'over' ? ' current' : ''}${x.out ? ' out' : ''}`}>
@@ -389,10 +441,16 @@ function Play({ state: s, setState, onQuit }: { state: GameState; setState: (s: 
       </div>
       {s.log.length > 0 && <p className="hint pp-log">{s.log[0]}</p>}
       </GameStage>
-      {gymCard && (
-        <Sheet title="Salle de sport" onClose={() => setGymCard(false)}>
+      {zoom === 'gym' && (
+        <Sheet title="Salle de sport" onClose={() => setZoom(null)}>
           <GymCard />
           <p className="hint">On en sort sur un 6 ou au bout de {RULES.gymTurns} tours.</p>
+        </Sheet>
+      )}
+      {typeof zoom === 'number' && (
+        <Sheet title={CARDIO_NAMES[zoom]} onClose={() => setZoom(null)}>
+          <FitnessCard n={zoom} cardio={s.config.cardio} />
+          <p className="hint">On l’achète en faisant la ligne « 1 carte ». Chez un autre joueur, on fait la ligne du nombre de cartes cardio qu’il possède.</p>
         </Sheet>
       )}
       {menu && (

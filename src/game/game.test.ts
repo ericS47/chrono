@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  abandon, applyCard, BOARD, CARDIO_SQUARES, cardioRent, decide, DEFAULT_CARDIO, done, EXERCISE_SQUARES, GYM,
+  abandon, applyCard, BOARD, CARDIO_NAMES, CARDIO_SQUARES, cardioRent, decide, DEFAULT_CARDIO, done, EXERCISE_SQUARES, GYM,
   newGame, ownedBy, randomExercises, ranking, roll, roundUp, RULES, seenGym, type GameConfig, type GameState,
 } from './game';
 
@@ -66,7 +66,11 @@ describe('cartes cardio', () => {
     expect(s.pending).toMatchObject({ kind: 'tasks', tasks: [{ reps: 15 }, { reps: 10 }, { reps: 5 }] });
     s = done(s);
     s = roll(at(s, 0), 4); // J2 chez J1 (2 cartes)
-    expect(s.pending).toMatchObject({ kind: 'tasks', tasks: [{ reps: 18 }, { reps: 12 }, { reps: 6 }] });
+    expect(s.pending).toMatchObject({ kind: 'tasks', title: 'Fitness Sud de J1', tasks: [{ reps: 18 }, { reps: 12 }, { reps: 6 }] });
+  });
+  it('les 4 cartes cardio : Sud en bas, Ouest à gauche, Nord en haut, Est à droite', () => {
+    expect(CARDIO_SQUARES.map((i) => CARDIO_NAMES[BOARD[i].cardio!])).toEqual(['Fitness Sud', 'Fitness Ouest', 'Fitness Nord', 'Fitness Est']);
+    expect(CARDIO_SQUARES.map((i) => Math.floor(i / 10))).toEqual([0, 1, 2, 3]);
   });
 });
 

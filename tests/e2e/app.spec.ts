@@ -560,14 +560,35 @@ for (const [label, size] of [['portrait', { width: 390, height: 664 }], ['paysag
   });
 }
 
-test('Pulse Poly : sur une carte cardio libre, les 3 exercices sont détaillés', async ({ page }) => {
-  // Dé toujours sur 4 : case 4, carte cardio libre.
+test('Pulse Poly : sur une carte cardio libre, la carte Fitness et ses répétitions s’affichent', async ({ page }) => {
+  // Dé toujours sur 4 : case 4, Fitness Sud libre.
   await page.addInitScript(() => { Math.random = () => 0.5; });
   await page.goto('./#/jeu/pulse-party');
   await page.getByRole('button', { name: 'Commencer la partie' }).click();
   await page.getByRole('button', { name: 'Lancer le dé' }).click();
-  await expect(page.getByRole('button', { name: /^Acheter : 30 rép\. 15 Tipping · 10 Jumping jack · 5 Burpee/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Passer : 30 rép\. 15 Tipping · 10 Jumping jack · 5 Burpee/ })).toBeVisible();
+  const card = page.locator('.pp-panel').getByRole('figure', { name: 'Fitness Sud' });
+  await expect(card.getByRole('img', { name: 'Fitness Sud' })).toBeVisible();
+  // Répétitions calculées selon le nombre de cartes du propriétaire.
+  await expect(card.getByRole('row', { name: /^1 carte 15 10 5$/ })).toBeVisible();
+  await expect(card.getByRole('row', { name: /^3 cartes 23 15 8$/ })).toBeVisible();
+  await expect(card.getByRole('row', { name: /^4 cartes 30 20 10$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Acheter : 30 rép.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Passer : 30 rép.' })).toBeVisible();
+});
+
+test('Pulse Poly : toucher une case Fitness ouvre sa carte', async ({ page }) => {
+  await page.goto('./#/jeu/pulse-party');
+  await page.getByRole('button', { name: 'Commencer la partie' }).click();
+  for (const name of ['Fitness Sud', 'Fitness Ouest', 'Fitness Nord', 'Fitness Est']) {
+    const logo = page.getByRole('button', { name: `${name} : voir la carte` }).locator('img');
+    expect(await logo.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+    await page.getByRole('button', { name: `${name} : voir la carte` }).click();
+    const sheet = page.getByRole('dialog', { name });
+    await expect(sheet.getByRole('img', { name })).toBeVisible();
+    await expect(sheet.getByRole('row', { name: /^2 cartes 18 12 6$/ })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Fermer' }).click();
+    await expect(sheet).toBeHidden();
+  }
 });
 
 test('Pulse Poly : la carte « Direction la salle de sport » s’affiche en illustration', async ({ page }) => {

@@ -29,6 +29,8 @@ export const BOARD: Square[] = (() => {
 })();
 export const GYM = BOARD.findIndex((s) => s.kind === 'gym');
 export const EXERCISE_SQUARES = BOARD.map((s, i) => (s.kind === 'exercise' ? i : -1)).filter((i) => i >= 0);
+/** Nom des cartes cardio, selon leur côté du plateau (0 : en bas, 1 : à gauche, 2 : en haut, 3 : à droite). */
+export const CARDIO_NAMES = ['Fitness Sud', 'Fitness Ouest', 'Fitness Nord', 'Fitness Est'];
 export const CARDIO_SQUARES = BOARD.map((s, i) => (s.kind === 'cardio' ? i : -1)).filter((i) => i >= 0);
 export const GROUP_COLORS = ['#B9A6FF', '#9BD3F5', '#F5A8C8', '#FF9F5A', '#E5484D', '#FFC93C', '#7FD1A8', '#4F5BD5'];
 export const PLAYER_COLORS = ['#4F5BD5', '#E5484D', '#2E7A5E', '#FF9F5A', '#B05BD5', '#14183A'];
@@ -302,7 +304,7 @@ function land(s: GameState, id: string): GameState {
       }
       if (owner === id) return endTurn(say(s, `${p.name} a cette carte cardio : rien à faire.`));
       const n = ownedBy(s, owner).filter((k) => BOARD[k].kind === 'cardio').length;
-      return { ...s, pending: { kind: 'tasks', title: `Carte cardio de ${playerById(s, owner).name}`, tasks: cardioRent(s.config.cardio, n), who: withGym(s, id) } };
+      return { ...s, pending: { kind: 'tasks', title: `${CARDIO_NAMES[sq.cardio ?? 0]} de ${playerById(s, owner).name}`, tasks: cardioRent(s.config.cardio, n), who: withGym(s, id) } };
     }
     case 'defi':
     case 'culture':
